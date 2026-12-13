@@ -1,3 +1,4 @@
+import {projectFrame} from './arrival.js';
 import {introTiming} from './intro.js';
 import {editionFile} from './finishes.js';
 import intro from './intro-frames.json';
@@ -45,7 +46,7 @@ export function createDOMView({root,catalog,reduced,compact}){
     film.classList.add('painted');
     film.dataset.painted='1';
     renderedFrame=frame;
-    if(clip)placeScreen(intro.frames[frame]);
+    if(clip)projectShot(frame);
   }
   const capture=(_,meta)=>{
     callback=0;
@@ -54,18 +55,25 @@ export function createDOMView({root,catalog,reduced,compact}){
     callback=movie.requestVideoFrameCallback(capture);
   };
   let started=false;
-  if(!reduced&&!location.hash&&!navigator.connection?.saveData){
+  function loadFilm(){
+    if(reduced||navigator.connection?.saveData||movie.src||failed)return;
     movieOn=true;
     hero.insertBefore(film,screen);
     movie.addEventListener('error',()=>{failed=true;movieOn=false;});
     movie.addEventListener('ended',()=>{ended=true;renderedFrame=intro.frames.length-1;extractor=null;});
-    movie.src=compact?'assets/img/opening-small.mp4':'assets/img/opening.mp4';
+    movie.src=compact?'assets/img/opening-small.mp4?v=13':'assets/img/opening.mp4?v=13';
     movie.defaultPlaybackRate=introTiming.rate;
     movie.preload='auto';
     // Some mobile browsers defer decoding until a user gesture. A loaded
     // poster can be shown if the film alone has not started buffering.
     movie.load();
   }
+  if(!location.hash)loadFilm();
+  document.addEventListener('visibilitychange',()=>{
+    if(!started||failed||!movieOn||paused||ended)return;
+    if(document.hidden)movie.pause();
+    else movie.play().catch(()=>{if(!paused){failed=true;movieOn=false;}});
+  });
   function start(){
     if(started||!movieOn||failed)return;
     film.width=movie.videoWidth/2||(compact?672:960);
@@ -81,6 +89,7 @@ export function createDOMView({root,catalog,reduced,compact}){
     movie.play().catch(()=>{if(!paused){failed=true;movieOn=false;}});
   }
   function rewind(){
+    if(!movie.src)loadFilm();
     if(!movie.src||failed)return;
     movieOn=true;
     paused=true;movie.pause();movie.currentTime=0;
@@ -96,7 +105,7 @@ export function createDOMView({root,catalog,reduced,compact}){
   }
   const lamp={x:0,y:0,light:0};
 
-  let clip;
+  let clip,placed=-1,projection;
   const items=catalog.instruments.map(ins=>{
     const a=new Image(),b=new Image();
     for(const im of [a,b]){im.alt='';im.className='fb-item';im.src=ins.carouselStill;}
@@ -166,14 +175,32 @@ export function createDOMView({root,catalog,reduced,compact}){
   const setRect=(el,x,y,w,h)=>Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   function setSize(w,h){
     vw=w;vh=h;aspect=w/h;
-    clip=plateFrame(w,h,intro.w,intro.h);
+    clip=plateFrame(w,h,intro.w,intro.h);placed=-1;
     for(const node of [ws,film])setRect(node,clip.left,clip.top,clip.width,clip.height);
   }
-  function placeScreen([x,y,w,h,angle]){
+  function projectShot(index){
+    if(placed===index)return projection;
+    placed=index;
+    projection=projectFrame(clip,intro,index,aspect);
+    const {gx,gy,gw,gh,z,matrix}=projection;
+    film.style.transform='scale('+z+')';
+    screen.style.transformOrigin='0 0';
+    setRect(screen,gx,gy,gw,gh);
+    screen.style.transform=matrix?'matrix3d('+matrix.join(',')+')':'none';
+    screen.style.opacity=String(smoothstep(1.42,2.4,index/intro.fps));
+    return projection;
+  }
+  function placeScreen(){
+    if(placed===-2)return projection;
+    placed=-2;
+    const [x,y,w,h,angle]=intro.rest;
     const gx=clip.left+x*clip.k,gy=clip.top+y*clip.k,gw=w*clip.k,gh=h*clip.k;
     setRect(screen,gx-gw/2,gy-gh/2,gw,gh);
+    screen.style.transformOrigin='center';
     screen.style.transform='rotate('+angle+'deg) scale(1.002)';
-    return {gx,gy,gw,gh,angle};
+    screen.style.opacity='1';
+    const [lx,ly,light]=intro.lampRest;
+    return projection={gx,gy,gw,gh,angle,bulb:[clip.left+lx*clip.k,clip.top+ly*clip.k,light]};
   }
   // Invert the transform already used for the screen, with no layout reads.
   let displayX=0,displayY=0,halfW=0,halfH=0,cos=1,sin=0;
@@ -192,13 +219,10 @@ export function createDOMView({root,catalog,reduced,compact}){
       if(started&&!movie.requestVideoFrameCallback)presentFrame(Math.floor(movie.currentTime*intro.fps)/intro.fps);
     }
     const showFilm=present&&!ended;
-    const {gx,gy,gw,gh,angle}=placeScreen(showFilm?intro.frames[renderedFrame]:intro.rest);
+    const {gx,gy,gw,gh,angle,bulb}=showFilm?projectShot(renderedFrame):placeScreen();
     film.hidden=!showFilm;ws.hidden=showFilm;
-    const time=showFilm?renderedFrame/intro.fps:4;
-    screen.style.opacity=String(smoothstep(1.44,2.38,time));
     screen.style.setProperty('--coat',String(1-smoothstep(.22,.86,p)));
-    const bulb=showFilm?intro.lights[renderedFrame]:intro.lampRest;
-    lamp.x=clip.left+bulb[0]*clip.k;lamp.y=clip.top+bulb[1]*clip.k;
+    lamp.x=bulb[0];lamp.y=bulb[1];
     lamp.light=bulb[2]*(1-smoothstep(0,.12,p));
     const cover=Math.max(vw/gw,vh/gh)*1.035;
     const e=lerp(p,smoothstep(0,1,p),.32);
@@ -213,7 +237,7 @@ export function createDOMView({root,catalog,reduced,compact}){
     hero.style.transform='translate('+tx+'px,'+ty+'px) translate('+gx+'px,'+gy+'px) rotate('+(-angle*q)+'deg) scale('+sc+') translate('+-gx+'px,'+-gy+'px)';
     hero.style.opacity=1-smoothstep(.945,1,p);
     row.style.opacity=smoothstep(.945,1,p)*S.presence;
-    if(S.presence>0)for(let i=0;i<N;i++){
+    if(S.presence>0&&(!showFilm||renderedFrame>=Math.floor(1.40*intro.fps)))for(let i=0;i<N;i++){
       const rel=wrapRel(i-S.row,N),s=carouselSlot(rel,aspect,S.elapsed,reduced?0:1,vh,p,i);
       const h=s.h*vh*1080/990,w=h*560/1080;
       const {a,b,ghost}=items[i];

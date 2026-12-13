@@ -13,7 +13,7 @@ export function letterPhase(i,t){
 export function shotPhase(elapsed){
   const t=(elapsed-introTiming.roll)*introTiming.rate;
   return {signature:1-smooth(.015,.39,elapsed),
-    room:smooth(.32,2.77,t),cover:1-smooth(.13,introTiming.uncover,elapsed),
+    room:.26*smooth(.0,.76,t)+.74*smooth(1.29,2.89,t),cover:1-smooth(.13,introTiming.uncover,elapsed),
     time:Math.max(0,t),visible:t>=0,done:t>=introTiming.duration};
 }
 export function advanceOpening(timer,dt,loaded){

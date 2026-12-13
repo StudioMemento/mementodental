@@ -1,3 +1,4 @@
+import {arrival, endTime, frameScale, gate} from './arrival.js';
 import {prepareModels,variant,nextPaint,chair as chairAsset,studio as studioAsset} from './pack.js';
 import {inlays,dualEnd,surfaceGLSL,gripSpan} from './finishes.js';
 // WebGL view: workstation hero, the display crossing and the instrument row / detail views.
@@ -117,13 +118,13 @@ function portalMaterial(box) {
       uSheen: { value: 1 },
       uLens: { value: 0 },
       uView: { value: new THREE.Vector2() },
-      uDisplay: { value: 0 }
+      uDisplay: { value: 0 }, uArrival: { value: 1 }
     },
     vertexShader: /* glsl */`
       varying vec2 vLocal;
       void main() { vLocal = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D tRT; uniform vec4 uBox; uniform float uSheen; uniform float uLens; uniform vec2 uView; uniform float uDisplay;
+      uniform sampler2D tRT; uniform vec4 uBox; uniform float uSheen; uniform float uLens; uniform vec2 uView; uniform float uDisplay; uniform float uArrival;
       varying vec2 vLocal;
       void main() {
         vec2 ruv = (vLocal - uBox.xy) / uBox.zw;           // u: +x, v: +y (top) — GL texture order
@@ -149,6 +150,13 @@ function portalMaterial(box) {
         float envelope=.33+.67*ruv.y;
         vec3 coat=vec3(.70,.854,1.)*(.012*card+.003*glare)*envelope;
         col=col*(1.-uSheen*(.12+.35*bezel))+(coat+vec3(.003,.004,.005)*bezel)*uSheen;
+        // A softbox catches the inactive panel as the camera passes its edge.
+        // Leave the actual tools free of glare once the display powers on.
+        float plane=dot(ruv-.5,vec2(.78,-.31))+.58*uView.x-.23*uView.y+.20;
+        float edgeLight=exp2(-9.2*plane*plane);
+        float fillLight=exp2(-42.*pow(abs(plane-.147),2.));
+        col+=uArrival*vec3(.69,.85,1.)*envelope*
+             (.071*edgeLight+.038*fillLight+.011*bezel);
         gl_FragColor=vec4(col,1.);
 
       }`,
@@ -354,6 +362,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     hero0.quat.copy(q);
     hero0.dist = dist;
     heroBase.pos = hero0.pos.clone(); heroBase.quat = q.clone(); heroBase.pivot = centre.clone();
+    heroBase.up=up;heroBase.shift=f.oy-gate.oy;
   }
 
   async function loadStation() {
@@ -415,6 +424,11 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     setLM(stationMats, 1);
     station.updateMatrixWorld(true);
     readGlass();
+    // Reserve the multisample buffer while the studio textures are live.
+    // Avoid first-frame resolve problems on drivers that recycle old targets.
+    const previous=renderer.getRenderTarget();
+    renderer.setRenderTarget(post.target);
+    renderer.setRenderTarget(previous);
     intro.t = 0;
   }
 
@@ -443,7 +457,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
       (1-smoothstep(.04,.89,t))*.78;
     for(const m of stationMats){
       const u=m.userData.md.u;
-      u.uUnveil.value=t;
+      u.uUnveil.value=t+.306*(1-smoothstep(.13,.82,t));
       u.uStudio.value=orbit;
     }
     if(bulb){
@@ -669,12 +683,42 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     return {...fromAnchor(w,p,s,q),pivot:p};
   }
 
+  // The lens moves in world space relative to the stationary base. Use
+  // the same 4:3 gate for the fallback film and the real-time projection.
+  const orbitY=v3(0,1,0),orbitX=v3(1,0,0);
+  const tilt=new THREE.Quaternion(), pivot=v3(), sightAxis=v3();
+  function openingCamera(out){
+    const t=heroAnim.clock, pose=arrival(t);
+    const scale=frameScale(t,aspect);
+    const blend=smoothstep(.59,1,t/endTime);
+    const distance=1/lerp(1/pose.distance,1/hero0.dist,blend*(1-pose.pull));
+    const lensH=hero0.dist*2*Math.tan(HERO_FOV*Math.PI/360);
+    const q=heroCam.quaternion.setFromAxisAngle(orbitY,pose.yaw)
+      .multiply(heroBase.quat).multiply(tilt.setFromAxisAngle(orbitX,pose.pitch));
+    // The device-specific composition is an optical shift. Keep the
+    // physical path consistent. The last part eases into the responsive hero lens.
+    const shift=heroBase.shift;
+    pivot.set(pose.offsetX,pose.offsetY,pose.offsetZ).add(heroBase.pivot)
+      .addScaledVector(heroBase.up,-shift);
+    heroCam.position.copy(pivot)
+      .addScaledVector(sightAxis.set(0,0,1).applyQuaternion(q),distance)
+      .addScaledVector(sightAxis.set(0,1,0).applyQuaternion(q),shift/scale);
+    heroCam.fov=Math.atan(lensH/(2*distance*scale))*360/Math.PI;
+    heroCam.aspect=aspect/HERO.lens;
+    heroCam.near=Math.max(.015,distance*.05);
+    heroCam.far=distance+30;
+    heroCam.updateProjectionMatrix();heroCam.updateMatrixWorld();
+    return out;
+  }
+
   // ------------------------------------------------------------------ crossing camera
   function crossingCamera(p) {
     // final pose: on the display normal, display up as camera up, bezel just outside the viewport
     const Ag = glassInfo.w / glassInfo.h;
     const Hv = (aspect <= Ag ? glassInfo.h : glassInfo.w / aspect) / OVERSCAN;
     const su = (aspect * Hv) / glassInfo.w, sv = Hv / glassInfo.h;
+    if(p===0&&!reduced&&!heroAnim.done&&heroAnim.clock<endTime)
+      return openingCamera({su,sv,Ag});
     const qF = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(glassInfo.right, glassInfo.up, glassInfo.normal));
     const e = lerp(p,smoothstep(0,1,p),.32);
     const eRot = smoothstep(0.08, 0.91, p);
@@ -686,18 +730,16 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     const r0 = v3(1, 0, 0).applyQuaternion(hero0.quat), u0 = v3(0, 1, 0).applyQuaternion(hero0.quat);
     const rel = v3().subVectors(glassInfo.center, hero0.pos);
     const d0 = rel.dot(fwd0);
-    // Leave room for the articulated light above the chair through its full arc.
-    const extra=(1-smoothstep(1.48,2.77,heroAnim.clock))*(heroAnim.done?0:1);
-    const headroom=extra*(.083+Math.max(0,68/vh-.12));
+
     const t0 = Math.tan(THREE.MathUtils.degToRad(HERO_FOV / 2));
     const c0x = rel.dot(r0) / (d0 * t0 * aspect), c0y = rel.dot(u0) / (d0 * t0);
-    const h0 = glassInfo.h / (2 * d0 * t0) * (1-headroom*.84);
+    const h0 = glassInfo.h / (2 * d0 * t0);
     const tF = Math.tan(THREE.MathUtils.degToRad(FINAL_FOV / 2));
     const hF = glassInfo.h / Hv;     // nominal glass height / view height at the end
     const h = Math.exp(lerp(Math.log(h0), Math.log(hF), e));
     const tf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
     const d = glassInfo.h / (2 * h * tf);
-    const cx = lerp(c0x*(1-headroom*.84), 0, eCtr), cy = lerp(c0y*(1-headroom*.84)-headroom*.89, 0, eCtr);
+    const cx = lerp(c0x, 0, eCtr), cy = lerp(c0y, 0, eCtr);
     const fwd = v3(0, 0, -1).applyQuaternion(q), right = v3(1, 0, 0).applyQuaternion(q), up = v3(0, 1, 0).applyQuaternion(q);
     heroCam.position.copy(glassInfo.center).addScaledVector(fwd, -d).addScaledVector(right, -cx * d * tf * aspect).addScaledVector(up, -cy * d * tf);
     heroCam.quaternion.copy(q);
@@ -957,6 +999,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
       const reveal=stageLight(S.p);
   
       // At rest and in passage the monitor always carries the actual collection.
+      glass.material.uniforms.uArrival.value=1-smoothstep(.29,.64,reveal);
       glass.material.uniforms.uDisplay.value=smoothstep(.465,.798,reveal);
       glass.material.uniforms.uSheen.value = smoothstep(.16,.71,reveal)*(1.-smoothstep(.26,.89,S.p));
       glass.material.uniforms.uLens.value = reduced ? 0 : Math.sin(Math.PI * smoothstep(0.8, 1.0, S.p)) * 0.06;
@@ -998,7 +1041,13 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
         u.uFragMap.value.set(1, 1, 0, 0);
         glass.material.uniforms.tRT.value = rt.texture;
       }
-      post.render(heroScene, heroCam, finish());
+      const rack=heroAnim.done||reduced||S.p>0?0:1-smoothstep(.46,1.79,heroAnim.clock);
+      if(rack>.001){
+        // Focus initially on the monitor hinge, then open the depth of field.
+        const focus=-_v.copy(glassInfo.center).applyMatrix4(heroCam.matrixWorldInverse).z;
+        const maxR=clamp(vh*renderer.getPixelRatio()*.0049,1.65,mobile?2.45:5.2);
+        post.render(heroScene,heroCam,finish({dof:rack,focus,maxR}));
+      }else post.render(heroScene, heroCam, finish());
     } else if (S.mode === 'hero') {
       post.render(heroScene, heroCam, finish());
     } else {
@@ -1045,7 +1094,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     alignIntro(seconds) {
       // If decoding the 3D assets takes a moment, continue from the exact pose
       // already on screen in the small pre-rendered sequence.
-      if(!action||!seconds||reduced)return;
+      if(!action||reduced)return;
       intro.t=heroAnim.clock=seconds;
       const t=clamp(seconds/3.1,0,1);
       heroAnim.done=t===1;

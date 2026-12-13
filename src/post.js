@@ -122,6 +122,26 @@ void main() {
                         +texture2D(tColor, uv+f).rgb + texture2D(tColor, uv-f).rgb);
       #endif
     }
+  } else if (uCutout>.5 && uDof>.001) {
+    // Keep RGB and matte in premultiplied space through a short focus pull.
+    // The tight centre prevents thin silver edges from disappearing.
+    vec4 focal=resolveMD(uv);
+    float radius=uDof*coc(uv);
+    if(radius>.44){
+      vec4 total=focal*2.;
+      float sum=2.;
+      for(int i=0;i<TAPS;i++){
+        float f=float(i)+.5;
+        float r=radius*sqrt(f/float(TAPS));
+        float a=f*2.39996323;
+        vec2 st=uv+vec2(cos(a),sin(a))*r*uTexel;
+        float w=smoothstep(r-1.25,r+.45,uDof*coc(st));
+        total+=w*texture2D(tColor,st);
+        sum+=w;
+      }
+      focal=mix(focal,total/sum,smoothstep(.44,1.15,radius));
+    }
+    col=focal.rgb;coverage=focal.a;
   } else if (uDof > 0.001) {
     col = resolveMD(uv).rgb;
     float c0 = coc(uv) * uDof;

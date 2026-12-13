@@ -158,7 +158,11 @@ body[data-mode=product]:has(.profile) .fb{background:radial-gradient(ellipse 65%
   /* Let the last trace of the floor shadow meet the cove smoothly. */
   mask-image:linear-gradient(to bottom,black 88%,transparent 99.8%)
 }
-.fb-opening:not(.painted){background:url(assets/img/opening-cover.webp) center/100% 100% no-repeat}
+.fb-opening{
+  transform-origin:center;
+  mask-image:linear-gradient(to bottom,black 94%,transparent 99.9%)
+}
+.fb-opening:not(.painted){background:url(assets/img/opening-cover.webp?v=13) center/100% 100% no-repeat}
 .fb-screen{overflow:hidden;transform-origin:center;border-radius:1%;box-shadow:0 0 0 1px #080a0e}
 body[data-mode=hero] .fb-screen{background:radial-gradient(ellipse at 38% 30%,#222529,#101217 52%,#090a0d 92%)}
 .fb-screen:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(123deg,#b7d2ef07 4%,#d1eaff16 29%,#b5dafc04 58%,transparent 73%);opacity:var(--coat,1)}

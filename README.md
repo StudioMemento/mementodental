@@ -1,4 +1,4 @@
-# Memento Dental — Showroom V12
+# Memento Dental — Showroom V13
 
 Esperienza in inglese con 11 strumenti, 33 viste e una postazione animata. Il catalogo è dimostrativo. I testi descrivono i modelli forniti e non costituiscono indicazioni cliniche, istruzioni d’uso o certificazioni.
 
@@ -21,6 +21,12 @@ In **Profile** ogni strumento ha un cofanetto slim chiuso, con nome, marchio e f
 Il puntatore in argento con taglio ciano si riduce sui pulsanti. Sul monitor della postazione e sugli strumenti apribili compare un piccolo “+”. Durante il trascinamento le due punte indicano lo spostamento orizzontale. In **Profile** due frecce curve seguono il mouse per suggerire la rotazione.
 
 I chevron accompagnano **Explore instruments**, **Instruments** e **Next instrument**. Nella carrellata un solo chevron sotto il nome invita a scorrere in basso. Si muove con un respiro di 2,45 secondi e ha un’area cliccabile di almeno 72 × 44 px. Con la penna, con il movimento ridotto o con i colori forzati si usa il puntatore di sistema.
+
+## Movimento di camera
+
+Dalla firma si entra in un primo piano dello snodo del monitor. La camera percorre un arco di circa 64°, si alza e arretra. Il braccio scorre davanti alla seduta e i riflessi cambiano con la posizione dell’obiettivo. La profondità di campo aumenta mentre il monitor e la lampada si accendono. L’inquadratura finale e lo zoom verso la carrellata restano quelli della V12.
+
+La ripresa occupa circa 2,33 secondi all’interno dell’apertura. Su uno schermo verticale la lente inquadra una porzione più ampia della postazione per tenere visibile lo snodo. La variante video usa lo stesso percorso della camera 3D. Su entrambe le versioni i controlli diventano disponibili all’arrivo della camera.
 
 ## Direzione visiva
 
@@ -74,6 +80,7 @@ Il file `site/assets/catalogo.json` contiene nomi, testi, viste, percorsi e coor
 | `src/studio.js` | Luce diffusa, ombre proiettate, superficie e grana del fondale |
 | `src/studio-worker.js` | Calcolo del fondale su un thread separato |
 | `src/pack.js` | Ordine di caricamento e decompressione dei modelli e della luce HDR |
+| `src/arrival.js` | Orbita, distanza, obiettivo e proiezione dei quattro vertici del display |
 | `src/intro.js` | Tempi dei testi, disegno dei glifi e ingresso in scena |
 | `src/preload.js` | Preparazione della vista successiva e del cofanetto selezionato |
 | `src/lighting.js` | Diffusori, riflessi, acciaio, specchio e illuminazione della postazione |
@@ -109,11 +116,11 @@ Le due versioni usano la medesima geometria per ogni strumento e un materiale co
 
 La copertina e le immagini degli strumenti sul monitor hanno precedenza. Le finiture alternative, le viste delle schede, le custodie e le rotazioni entrano in gioco quando servono. La modalità fotografica può anticipare la prima macro dello strumento in primo piano e la vista successiva nella scheda. Entrambi i percorsi possono preparare il cofanetto dalla seconda vista. Con il risparmio dati si disattiva questo anticipo.
 
-Le due sequenze H.264 in `site/assets/img/` contengono 104 fotogrammi a 30 fps. Ogni fotogramma affianca colore e trasparenza, con 960 × 720 px per canale in `opening.mp4` e 672 × 504 px in `opening-small.mp4`. Il browser seleziona un solo filmato e lo ricompone sul fondale. Il monitor rimane interattivo. Le due copertine sono da 1344 × 1008 px. Se cambia la geometria o il movimento della postazione, rigenera anche i filmati, le copertine e le coordinate di monitor e lampada in `src/intro-frames.json`. Le macro sono da 1440 × 900 px, i profili da 2048 × 512 px. Le immagini nelle cartelle `orbit/` di ciascuna serie contengono 32 fotogrammi da 1024 × 256 px disposti in quattro colonne e otto righe.
+Le due sequenze H.264 in `site/assets/img/` contengono 104 fotogrammi a 30 fps. Ogni fotogramma affianca colore e trasparenza, con 960 × 720 px per canale in `opening.mp4` e 672 × 504 px in `opening-small.mp4`. Il browser seleziona un solo filmato e lo ricompone sul fondale. Il monitor rimane interattivo. Le due copertine sono da 1344 × 1008 px. Se cambi il percorso di camera, la geometria o il movimento della postazione, rigenera anche i filmati, le copertine e le proiezioni in `src/intro-frames.json`. Per ogni fotogramma, `frames` contiene centro, larghezza, altezza e inclinazione dello schermo, `quad` i quattro angoli in senso orario a partire da quello superiore sinistro e `lights` la posizione e l’intensità della lampada. Aggiorna il parametro di versione dei file di apertura in `src/dom.js` e `src/showroom.css` insieme alle proiezioni. Le macro sono da 1440 × 900 px, i profili da 2048 × 512 px. Le immagini nelle cartelle `orbit/` di ciascuna serie contengono 32 fotogrammi da 1024 × 256 px disposti in quattro colonne e otto righe.
 
 Il progetto conserva il marchio Memento Dental, le incisioni sui modelli e gli adattamenti delle animazioni React Bits. Le licenze di Three.js, Meshoptimizer e Inter sono in `site/assets/brand/`.
 
 
 ## Controlli
 
-Il comando `npm test` controlla anche i dati decodificati dei modelli, gli hash dei contenuti originali, i limiti di peso e la sequenza di caricamento. Se sostituisci un modello o l’ambiente HDR, aggiorna i riferimenti in `tests/asset-hashes.json` dopo avere validato i nuovi file. L’hash SHA-256 di ciascun GLB si calcola concatenando i dati decodificati delle buffer view in ordine, comprese le texture desktop. Il riferimento HDR è l’hash del file RGBE originale.
+Il file `tests/arrival.test.mjs` controlla la durata della ripresa, la posa di arrivo, il peso dei filmati e l’allineamento del monitor in 104 fotogrammi su dieci formati. Il comando `npm test` controlla anche i dati decodificati dei modelli, gli hash dei contenuti originali, i limiti di peso e la sequenza di caricamento. Se sostituisci un modello o l’ambiente HDR, aggiorna i riferimenti in `tests/asset-hashes.json` dopo avere validato i nuovi file. L’hash SHA-256 di ciascun GLB si calcola concatenando i dati decodificati delle buffer view in ordine, comprese le texture desktop. Il riferimento HDR è l’hash del file RGBE originale.
