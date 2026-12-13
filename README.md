@@ -1,0 +1,119 @@
+# Memento Dental — Showroom V12
+
+Esperienza in inglese con 11 strumenti, 33 viste e una postazione animata. Il catalogo è dimostrativo. I testi descrivono i modelli forniti e non costituiscono indicazioni cliniche, istruzioni d’uso o certificazioni.
+
+## Identità e finiture
+
+Il logo unisce Giunto alla proposta tipografica 24, Modulo. La firma completa in argento apre l’esperienza e rimane sopra la postazione. Nella carrellata e nelle tre viste di ciascun prodotto resta solo Giunto in ciano. Il marchio intero compare su tutti i modelli, comprese la spatola Coricama, le pinzette e le forbici. L’incisione usa le proporzioni originali di 1340 × 192 e segue la superficie del singolo strumento.
+
+Gli undici nomi della collezione sono Spatula, Mirror, Scissors, Sickle, Tweezers, Wedge, Probe, Scaler, Carver, Scalpel e Dissector. Le custodie riportano gli stessi nomi. Gli indirizzi precedenti delle schede restano validi.
+
+I comandi **Silver**, **Black** ed **Elite** sono disponibili in tutte le viste. La prima visita mostra l’acciaio. La selezione resta associata al singolo strumento finché la pagina rimane aperta, anche nella carrellata, nelle miniature e nel monitor. Con il fuoco su una delle tre finiture, le frecce orizzontali cambiano serie.
+
+- **Silver** abbina acciaio satinato, spigoli lucidi e incisione scura.
+- **Black** ha un rivestimento antracite e l’incisione chiara. I riflessi radenti disegnano i bordi.
+- **Elite** alterna oro champagne e argento. Le zone dorate sommano metà della lunghezza lungo l’asse di ciascun modello. Lo specchio mantiene il vetro riflettente.
+
+In **Profile** ogni strumento ha un cofanetto slim chiuso, con nome, marchio e finitura abbinata. La custodia è un render trasparente fisso mentre lo strumento resta ruotabile. La dimensione e l’inclinazione della coppia dipendono dal formato dello schermo e dall’ingombro dello strumento.
+
+## Cursore e chevron · 04 Taglio
+
+Il puntatore in argento con taglio ciano si riduce sui pulsanti. Sul monitor della postazione e sugli strumenti apribili compare un piccolo “+”. Durante il trascinamento le due punte indicano lo spostamento orizzontale. In **Profile** due frecce curve seguono il mouse per suggerire la rotazione.
+
+I chevron accompagnano **Explore instruments**, **Instruments** e **Next instrument**. Nella carrellata un solo chevron sotto il nome invita a scorrere in basso. Si muove con un respiro di 2,45 secondi e ha un’area cliccabile di almeno 72 × 44 px. Con la penna, con il movimento ridotto o con i colori forzati si usa il puntatore di sistema.
+
+## Direzione visiva
+
+La postazione è al centro di uno studio in penombra. Il controluce segue il profilo dei bracci metallici. Quando la poltrona si alza, la luce raggiunge il piano di lavoro e la lampada si accende. La posizione del bagliore deriva dalla proiezione della lampada nella camera 3D. Il monitor riflette un diffusore morbido che scompare mentre si entra nella collezione.
+
+Il testo in Inter variabile sfuma dall’avorio all’argento. La sfumatura viene applicata alle parole intere nell’apertura e all’intero titolo nella collezione e nelle schede. Lo spazio attorno ai caratteri protegge gli accenti e le discendenti.
+
+Il monitor mostra la collezione già in movimento. Il display, lo zoom e la carrellata condividono la stessa posizione frazionaria. Il ritmo passa gradualmente da uno strumento ogni 2,94 secondi nel monitor a uno ogni 4,67 secondi a tutto schermo. Ogni strumento oscilla di ±10° sui tre assi rispetto alla propria inclinazione di base. Trascinamento e selezione hanno la precedenza sul movimento automatico.
+
+Nella carrellata il nome e il chevron sono allineati al centro sotto gli strumenti. La scala cresce gradualmente del 6,5% al centro, oltre alla variazione prospettica tra le posizioni. La sfocatura aumenta verso i bordi. Nelle schede la transizione fra strumento e testo segue l’altezza effettiva del testo e delle miniature. Finitura e capitolo attivi si distinguono dal testo ciano. Ogni gruppo ammette una sola selezione. Il focus da tastiera si distingue dalla selezione e scompare al successivo tocco, clic o movimento della rotellina.
+
+## Percorso
+
+- Due frasi introducono la collezione e il progetto di Memento Studio. Si formano le due metà di Giunto e poi, una alla volta, le tredici lettere originali. Nel frattempo il browser prepara la scena. La firma lascia spazio alla postazione anche mentre il browser sta ancora caricando gli strumenti. L’apertura prosegue automaticamente. Dalla postazione si può toccare il marchio per rivederla.
+- La poltrona si solleva e il braccio accompagna il display. Lo scorrimento controlla il passaggio attraverso il vetro in entrambe le direzioni. **Explore instruments** completa il movimento in un unico gesto.
+- Trascina la carrellata o usa i tasti ← e →. Seleziona direttamente uno strumento, anche laterale, per aprirlo. Per aprire quello in primo piano puoi anche scorrere in basso, premere ↓ o usare il chevron sotto il nome.
+- Ogni scheda mostra prima l’estremità di lavoro, poi la presa e infine il profilo completo. Le etichette cambiano a seconda dello strumento. Nel profilo, trascina in orizzontale per ruotare lo strumento. Il pulsante con le due frecce lo fa ruotare di 90°.
+- La carrellata in basso consente di cambiare strumento mantenendo la vista. Selezionare di nuovo la miniatura attiva lascia invariata la scheda. Usa **Instruments** o **Esc** per tornare alla collezione sullo stesso strumento.
+- Oltre il profilo, lo scorrimento o **Next instrument** riapre la collezione sullo strumento successivo. Dopo l’undicesimo si riparte dal primo. Il marchio in alto riporta alla postazione.
+
+Con la tastiera si usano le frecce orizzontali per la selezione, quelle verticali per attraversare le viste e Invio per attivare il controllo. Durante il confronto il gruppo di miniature risponde anche alle frecce quando ha il fuoco.
+
+## Pubblicazione su Vercel
+
+Estrai lo ZIP e usa la cartella che contiene `vercel.json` come radice del progetto. Il preset è **Other**. La build esegue `npm run build` e pubblica `site/`, come indicato nella configurazione inclusa. Per una pubblicazione statica senza ricompilare, usa direttamente il contenuto di `site/`.
+
+## Avvio
+
+La cartella `site/` contiene il sito statico. Per visualizzarlo, servila da un server HTTP. L’apertura del file HTML con un doppio clic può impedire il caricamento dei moduli e dei modelli.
+
+Per ricostruire il sito usa Node.js 22 o 24 e npm dalla cartella del progetto.
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+Per una prova locale con Python 3 disponibile si può eseguire il comando seguente e aprire [localhost](http://localhost:8080/).
+
+```sh
+python -m http.server 8080 --directory site
+```
+
+## Manutenzione
+
+Il file `site/assets/catalogo.json` contiene nomi, testi, viste, percorsi e coordinate delle inquadrature. Dopo ogni modifica esegui di nuovo la build. Conserva la cartella degli asset quando rigeneri il sito.
+
+| File | Funzione |
+| --- | --- |
+| `src/studio.js` | Luce diffusa, ombre proiettate, superficie e grana del fondale |
+| `src/studio-worker.js` | Calcolo del fondale su un thread separato |
+| `src/pack.js` | Ordine di caricamento e decompressione dei modelli e della luce HDR |
+| `src/intro.js` | Tempi dei testi, disegno dei glifi e ingresso in scena |
+| `src/preload.js` | Preparazione della vista successiva e del cofanetto selezionato |
+| `src/lighting.js` | Diffusori, riflessi, acciaio, specchio e illuminazione della postazione |
+| `src/main.js` | Gesti, tastiera, accessibilità, indirizzi e confronto |
+| `src/motion.js` | Fase del loop, velocità, inerzia e ritorno alla carrellata |
+| `src/layout.js` | Inquadrature, rotazioni e spazio per i testi |
+| `src/finishes.js` | Finiture, quote delle fasce dorate e varianti delle immagini |
+| `site/assets/cases/` | Cofanetti WebP per strumento e finitura |
+| `src/gl.js` | Three.js, animazione articolata, luce radente, materiali e display |
+| `src/silk.js`, `src/post.js` | Sfondo, profondità di campo, antialiasing sui bordi, diffusione e dithering |
+| `src/dom.js`, `src/intro-frames.json` | Apertura prerenderizzata e allineamento al monitor fotogramma per fotogramma |
+| `src/showroom.css` | Marchio, tipografia, comandi e layout adattivo |
+
+Il percorso `#instruments` apre la carrellata. Ogni ID del catalogo genera un collegamento diretto, ad esempio `#mouth-mirror`. Per provare la versione senza WebGL aggiungi `?nowebgl` prima del frammento.
+
+## Resa e prestazioni
+
+La palette comprende grafite `#101010`, bianco `#F5F5F7` e ciano `#00D1FF`. La colonna dei testi usa fino all’80% dello schermo su telefono, 70% su tablet e 60% su desktop, con un limite di 1440 px e un adattamento dedicato ai telefoni orizzontali. Sul desktop il testo occupa la metà sinistra di questa colonna nelle due macro. Nel profilo è centrato sopra lo strumento. In verticale è centrato sotto il prodotto.
+
+Il testo e la firma occupano i primi 3,47 secondi. Il movimento della postazione completa un’apertura di circa 6 secondi in condizioni fluide. Se il primo fotogramma, la copertina e il 3D sono tutti in ritardo, la firma attende fino a 0,62 secondi aggiuntivi del suo orologio. I tempi effettivi dipendono da rete, browser e dispositivo. La sequenza si ferma nelle schede nascoste. I collegamenti diretti e la preferenza di sistema per il movimento ridotto portano subito alla vista richiesta.
+
+Su hardware compatibile, il motore WebGL 2 scarica l’ambiente HDR e la poltrona mentre prepara gli strumenti, partendo da quello in primo piano e dai suoi vicini. La coda degli strumenti gestisce tre richieste su desktop e due in modalità compatta. L’animazione in tempo reale parte quando i modelli e gli shader sono pronti entro la fine della firma. Se il caricamento è ancora in corso, il filmato sincronizzato mostra il movimento della postazione e il monitor continua a mostrare la carrellata. La vista 3D può subentrare a scena stabile, mantenendo posizione e finiture. Senza WebGL, con rendering software o se il 3D fallisce, le immagini del catalogo mantengono attiva la navigazione. Se il browser impedisce la riproduzione, la postazione appare nella posa finale.
+
+I 12 modelli e la luce HDR occupano 8,00 MB su desktop e 5,93 MB nella variante compatta. Questi pesi riguardano i file binari di ciascun percorso. Lo ZIP contiene entrambi i percorsi e l’intero catalogo di immagini. Il caricatore aggiunge `.bin` ai percorsi logici dei file GLB e RGBE. Sono dati compressi con gzip e decodificati dal browser. I file GLB usano anche Meshopt. Per ottenere un modello modificabile compatibile con Meshopt puoi estrarre il contenuto con `gzip -dc site/assets/models/station.glb.bin > station.glb`. Il server deve servire i file `.bin` come binari, senza impostare manualmente l’intestazione Content-Encoding. La configurazione Vercel inclusa è già predisposta.
+
+Le superfici HDR usano fino a quattro campioni per pixel. La ricostruzione finale tiene conto di contrasto e trasparenza lungo i contorni. Il vetro integra quattro letture della stessa immagine per pixel. I tre canali colore rimangono allineati. La qualità dipende da processore grafico, risoluzione e memoria disponibili.
+
+La variante compatta si attiva con puntatore touch, larghezza inferiore a 740 px o memoria dichiarata dal browser fino a 4 GB. Usa texture più piccole e meno passaggi per gli effetti di luce. Il rendering adatta la risoluzione e riduce la frequenza a scena ferma. Se il browser segnala il risparmio dati, l’esperienza usa le immagini della collezione, evitando il video e il caricamento del 3D.
+
+Sui browser compatibili un Web Worker prepara il fondale e libera il thread principale per la tipografia e i gesti. Lo sfondo della hero viene calcolato in virgola mobile e convertito una sola volta con una grana fissa. Nella carrellata il motore combina luce e vignettatura prima del dithering finale. Senza WebGL, una trama leggera attenua la quantizzazione nelle zone scure.
+
+Le due versioni usano la medesima geometria per ogni strumento e un materiale configurabile. Il modello Tweezers ha due bracci raccordati con scanalature modellate, 32.656 vertici e 65.304 triangoli. La maschera delle incisioni è circoscritta all’area del marchio. Gli shader distinguono il riflesso satinato da quello sugli spigoli e ne attenuano il contrasto sui dettagli più piccoli di un pixel.
+
+La copertina e le immagini degli strumenti sul monitor hanno precedenza. Le finiture alternative, le viste delle schede, le custodie e le rotazioni entrano in gioco quando servono. La modalità fotografica può anticipare la prima macro dello strumento in primo piano e la vista successiva nella scheda. Entrambi i percorsi possono preparare il cofanetto dalla seconda vista. Con il risparmio dati si disattiva questo anticipo.
+
+Le due sequenze H.264 in `site/assets/img/` contengono 104 fotogrammi a 30 fps. Ogni fotogramma affianca colore e trasparenza, con 960 × 720 px per canale in `opening.mp4` e 672 × 504 px in `opening-small.mp4`. Il browser seleziona un solo filmato e lo ricompone sul fondale. Il monitor rimane interattivo. Le due copertine sono da 1344 × 1008 px. Se cambia la geometria o il movimento della postazione, rigenera anche i filmati, le copertine e le coordinate di monitor e lampada in `src/intro-frames.json`. Le macro sono da 1440 × 900 px, i profili da 2048 × 512 px. Le immagini nelle cartelle `orbit/` di ciascuna serie contengono 32 fotogrammi da 1024 × 256 px disposti in quattro colonne e otto righe.
+
+Il progetto conserva il marchio Memento Dental, le incisioni sui modelli e gli adattamenti delle animazioni React Bits. Le licenze di Three.js, Meshoptimizer e Inter sono in `site/assets/brand/`.
+
+
+## Controlli
+
+Il comando `npm test` controlla anche i dati decodificati dei modelli, gli hash dei contenuti originali, i limiti di peso e la sequenza di caricamento. Se sostituisci un modello o l’ambiente HDR, aggiorna i riferimenti in `tests/asset-hashes.json` dopo avere validato i nuovi file. L’hash SHA-256 di ciascun GLB si calcola concatenando i dati decodificati delle buffer view in ordine, comprese le texture desktop. Il riferimento HDR è l’hash del file RGBE originale.
