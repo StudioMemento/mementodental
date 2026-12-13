@@ -1,4 +1,4 @@
-# Memento Dental — Showroom V14 · Precision
+# Memento Dental — Showroom V16 · Precision
 
 Esperienza in inglese con 11 strumenti, 33 viste e una postazione animata. Il catalogo è dimostrativo. I testi descrivono i modelli forniti e non costituiscono indicazioni cliniche, istruzioni d’uso o certificazioni.
 
@@ -14,11 +14,25 @@ I comandi **Silver**, **Black** ed **Elite** sono disponibili in tutte le viste.
 - **Black** ha un rivestimento antracite e l’incisione chiara. I riflessi radenti disegnano i bordi.
 - **Elite** alterna oro champagne e argento. Le zone dorate sommano metà della lunghezza lungo l’asse di ciascun modello. Lo specchio mantiene il vetro riflettente.
 
+## Griglia delle schede
+
+I bordi esterni dei selettori Silver, Black ed Elite determinano la larghezza di nome, descrizione e navigazione. Il titolo si adatta alla colonna misurando i contorni delle lettere del carattere Inter, senza modificare le proporzioni. I pulsanti delle viste condividono le tre colonne delle finiture. Le due etichette esterne si allineano ai margini, la centrale ha lo stesso asse del simbolo e del comando di rotazione. Due righe di spazio per la descrizione mantengono ferme le finiture anche quando il testo è breve.
+
+Le dimensioni si aggiornano quando il font è pronto, cambia lo strumento o viene ridimensionata la finestra. L’area 3D si adatta all’altezza effettiva dei controlli, anche nei formati orizzontali compatti. Hero e fondali restano quelli della V15.
+
+## Interazione nelle schede
+
+Il nome dello strumento è il titolo. La frase sotto il nome cambia con la vista. Le etichette delle tre finiture e delle tre viste rimangono disponibili. Il campo storico `heading` del catalogo resta nei dati per compatibilità.
+
+Le miniature si spostano su una sola fila. Quando un elemento raggiunge la fine del percorso ricompare dall'altro lato fuori dalla zona visibile. Al rilascio, la velocità del gesto determina il movimento residuo. Se cambia lo strumento, il precedente si sposta e svanisce in 235 ms. Il successivo entra in 385 ms. Un altro swipe durante il cambio riparte dalla posizione e dall'opacità che si vedono in quel momento.
+
+Nelle prime due viste il modello oscilla lentamente sul proprio asse longitudinale. Il periodo è di 18 secondi sulla punta e 16 sull'impugnatura. L'ampiezza massima è di 36° sulla punta e 24° sull'impugnatura. Specchio, forbici e pinzetta hanno limiti dedicati. La preferenza di sistema per il movimento ridotto disattiva l'oscillazione. La sfocatura progressiva in alto e in basso usa i colori della scena.
+
 ## Precision
 
 In **Profile** il vassoio medicale in acciaio accoglie due cofanetti paralleli su un telo grigio con il marchio Giunto. Il primo è aperto e contiene il modello nella sua sede sagomata. Sul secondo appaiono nome, marchio e finitura. Le ombre di contatto restano all’interno del vassoio. Gli undici inserti seguono il profilo dei rispettivi modelli. Le custodie usano sei larghezze e diverse altezze per accogliere, fra gli altri, lo specchio e le forbici.
 
-Il giro dura 35 secondi a regime. La camera regola gradualmente distanza e inclinazione secondo l’angolo, l’ingombro dell’astuccio e lo spazio fra i testi e la navigazione. Con WebGL 2 lo strumento mantiene il modello tridimensionale, le incisioni e il materiale delle altre viste. Senza WebGL il browser proietta vassoio, cofanetti e coperchio con una proiezione ortografica e applica una vista prerenderizzata dello strumento alla sede. Anche questa versione consente il trascinamento.
+Il giro dura 35 secondi a regime. Prima del giro si calcola lo spazio occupato dalla composizione in tutti gli orientamenti. Centro, inclinazione, distanza e focale restano fissi mentre il piatto ruota, anche durante il trascinamento manuale. Un cambio di strumento o di formato può richiedere una nuova inquadratura. Con WebGL 2 lo strumento mantiene il modello tridimensionale, le incisioni e il materiale delle altre viste. Senza WebGL il browser proietta vassoio, cofanetti e coperchio con una proiezione ortografica e applica una vista prerenderizzata dello strumento alla sede. Anche questa versione consente il trascinamento.
 
 ## Cursore e chevron · 04 Taglio
 
@@ -91,8 +105,11 @@ Il file `site/assets/catalogo.json` contiene nomi, testi, viste, percorsi e coor
 | `src/lighting.js` | Diffusori, riflessi, acciaio, specchio e illuminazione della postazione |
 | `src/main.js` | Gesti, tastiera, accessibilità, indirizzi e confronto |
 | `src/motion.js` | Fase del loop, velocità, inerzia e ritorno alla carrellata |
+| `src/item-name.js` | Dimensione ottica e allineamento del nome al bordo dei selettori |
 | `src/layout.js` | Inquadrature, rotazioni e spazio per i testi |
 | `src/finishes.js` | Finiture, quote delle fasce dorate e varianti delle immagini |
+| `src/inspection.js`, `src/relief-worker.js`, `src/relief.js` | Rotazione delle superfici nelle macro senza WebGL |
+| `site/assets/relief/` | 22 mappe di profondità compresse per la versione senza WebGL |
 | `src/precision.js` | Dimensioni, camera e durata del giro |
 | `src/inserts.js` | Sagome ricavate dai modelli e normalizzate in decimillesimi di unità |
 | `src/precision-gl.js` | Geometria 3D del vassoio, cerniere, custodie e relativi materiali |
@@ -107,7 +124,7 @@ Il percorso `#instruments` apre la carrellata. Ogni ID del catalogo genera un co
 
 ## Resa e prestazioni
 
-La palette comprende grafite `#101010`, bianco `#F5F5F7` e ciano `#00D1FF`. In tutte le viste il nome, il titolo, il testo e le finiture formano una colonna centrata sopra il prodotto. L’altezza effettiva di questo gruppo e lo spazio delle miniature determinano la zona disponibile per il 3D. La misura si aggiorna al caricamento del carattere, al cambio di testo e al ridimensionamento. Il formato orizzontale basso ha controlli e spaziature dedicati.
+La palette comprende grafite `#101010`, bianco `#F5F5F7` e ciano `#00D1FF`. In tutte le viste il nome, il testo e le finiture formano una colonna centrata sopra il prodotto. L’altezza effettiva di questo gruppo e lo spazio delle miniature determinano la zona disponibile per il 3D. La misura si aggiorna al caricamento del carattere, al cambio di testo e al ridimensionamento. Il formato orizzontale basso ha controlli e spaziature dedicati.
 
 Il testo e la firma occupano i primi 3,47 secondi. Il movimento della postazione completa un’apertura di circa 6 secondi in condizioni fluide. Se il primo fotogramma, la copertina e il 3D sono tutti in ritardo, la firma attende fino a 0,62 secondi aggiuntivi del suo orologio. I tempi effettivi dipendono da rete, browser e dispositivo. La sequenza si ferma nelle schede nascoste. I collegamenti diretti e la preferenza di sistema per il movimento ridotto portano subito alla vista richiesta.
 
@@ -118,6 +135,10 @@ I 12 modelli e la luce HDR occupano 8,00 MB su desktop e 5,93 MB nella variante 
 Le superfici HDR usano fino a quattro campioni per pixel. La ricostruzione finale tiene conto di contrasto e trasparenza lungo i contorni. Il vetro integra quattro letture della stessa immagine per pixel. I tre canali colore rimangono allineati. La qualità dipende da processore grafico, risoluzione e memoria disponibili.
 
 La variante compatta si attiva con puntatore touch, larghezza inferiore a 740 px o memoria dichiarata dal browser fino a 4 GB. Usa texture più piccole e meno passaggi per gli effetti di luce. Il rendering adatta la risoluzione e riduce la frequenza a scena ferma. Se il browser segnala il risparmio dati, l’esperienza usa le immagini della collezione, evitando il video e il caricamento del 3D.
+
+Senza WebGL 2, le prime due viste si avviano con il render fotografico. Con un worker e OffscreenCanvas disponibili, il browser carica solo la mappa di profondità della vista scelta e ricostruisce la superficie visibile dello strumento. L'angolo è più contenuto per rispettare i limiti di questa superficie. Con risparmio dati, movimento ridotto o API mancanti resta visibile la foto statica. Le 22 mappe sommano circa 548 KiB e servono per tutte le finiture. Il sito le esclude dal caricamento iniziale della postazione.
+
+Ogni `assets/relief/<id>-<vista>.bin` contiene una griglia ricavata dalla geometria nella posa della relativa foto. Le viste sono numerate da 0 a 1. Il file gzip racchiude dieci float32 per dimensioni della griglia, asse, punto sull'asse e dimensioni della proiezione, seguiti da 361 × 226 profondità int16 in ordine di riga. Il valore −32768 indica lo sfondo. Il divisore di profondità è 6500. Se cambiano inquadratura o modello di una foto va rigenerata anche la mappa corrispondente.
 
 Sui browser compatibili un Web Worker prepara il fondale e libera il thread principale per la tipografia e i gesti. Lo sfondo della hero viene calcolato in virgola mobile e convertito una sola volta con una grana fissa. Nella carrellata il motore combina luce e vignettatura prima del dithering finale. Senza WebGL, una trama leggera attenua la quantizzazione nelle zone scure.
 
@@ -131,6 +152,10 @@ Il progetto conserva il marchio Memento Dental, le incisioni sui modelli e gli a
 
 
 ## Controlli
+
+Il file `tests/item-column.test.mjs` controlla la larghezza dei nomi, la griglia delle finiture e delle viste, il centro comune alle due icone e lo spazio per il modello 3D su 15 formati.
+
+In `tests/precision-motion.test.mjs` i test della V15 coprono la spaziatura delle miniature, il cambio di direzione, l'interruzione di una selezione, i parametri fissi della camera, l'oscillazione e la decodifica delle 22 superfici. Un test di integrazione controlla anche la struttura della scheda e il caricamento del worker.
 
 I controlli su Precision verificano l’integrità delle geometrie, le 33 varianti, le undici sagome, il tempo di rotazione e la gestione della pausa. A intervalli di 4° campionano i vertici delle custodie e del vassoio su undici formati, con proiezione prospettica e ortografica, per verificare le distanze dai comandi.
 

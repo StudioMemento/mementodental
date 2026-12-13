@@ -1,3 +1,5 @@
+import {productPhase} from './motion.js';
+import {inspection} from './inspection.js';
 import {projectFrame} from './arrival.js';
 import {introTiming} from './intro.js';
 import {editionFile} from './finishes.js';
@@ -16,6 +18,7 @@ export function createDOMView({root,catalog,reduced,compact}){
   const [ws,screen]=hero.children;
   const [clear,soft]=row.children;
   const [detail,boundary]=plate.children,windowEl=detail.firstChild,mist=boundary.firstChild;
+  const inspect=inspection(root,windowEl,mist,reduced,compact);
   // Only the opening chair motion is pre-rendered. Interactions, screen travel
   // and comparisons respond immediately, even before WebGL is ready.
   const movie=document.createElement('video');
@@ -146,7 +149,7 @@ export function createDOMView({root,catalog,reduced,compact}){
   // The hero can appear as soon as the poster or motion track is available.
   // Never wait on artwork for hidden slides.
   const ready=ws.decode?.().catch(()=>{})||Promise.resolve();
-  let vw,vh,aspect,details,focus='';
+  let vw,vh,aspect,details,focus='',macroFrame=null,macroKey='';
   const setRect=(el,x,y,w,h)=>Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   function setSize(w,h){
     vw=w;vh=h;aspect=w/h;
@@ -249,19 +252,24 @@ export function createDOMView({root,catalog,reduced,compact}){
       }
     }
     if(S.mode==='product'){
-      const ins=catalog.instruments[S.tr.i];
-      const edition=S.finishes?.[S.tr.i]||0;
+      const phase=productPhase(S.tr);
+      const ins=catalog.instruments[phase.index];
+      const edition=S.finishes?.[phase.index]||0;
+      const handoff=S.tr.switching;
+      const pixelOffset=phase.offset*Math.min(vw,1.37*vh);
+      plate.style.transform=pixelOffset?'translate3d('+pixelOffset+'px,0,0)':'none';
       const key=ins.id+'/'+S.k+'/'+edition;
       if(S.k>0)prepareTray();
       if(S.k===2){
         if(!requested){
+          inspect.stop();
           detail.hidden=boundary.hidden=true;
           plate.classList.add('whole');
           windowEl.replaceChildren();mist.replaceChildren();
         }
         requested=[details,ins,edition,S.spin];
         board?.render(...requested);
-        plate.style.opacity=smoothstep(.15,.72,S.tr.t);
+        plate.style.opacity=handoff?phase.alpha:smoothstep(.15,.72,S.tr.t);
         focus=key;
         return;
       }
@@ -271,28 +279,43 @@ export function createDOMView({root,catalog,reduced,compact}){
         windowEl.replaceChildren(pic);
         detail.hidden=boundary.hidden=false;
         const clone=pic.cloneNode();mist.replaceChildren(clone);
-        if(!reduced)for(const picture of [pic,clone])
-          picture.animate([{opacity:0,transform:'scale(.89)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'ease-out'});
-        illuminate(windowEl,editionFile(ins.sections[S.k].still,edition),400);
-        gleam.style.width=gleam.style.height='100%';
-        gleam.style.left=gleam.style.top='0';gleam.style.transform='';
+        if(!reduced&&!handoff)for(const picture of [pic,clone])
+          picture.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:420,easing:'ease-out'});
+        inspect.load(ins,S.k,editionFile(ins.sections[S.k].still,edition));
         focus=key;
       }
-      const r=details.subject, mobile=details.portrait;
-      const width=Math.min(r.w*(mobile?1.18:1.04),r.h*1.76);
-      const height=width/1.6;
-      const dx=S.k===1?-.002:mobile?.10:.027;
-      const upper=r.y+(r.h-height)/2;
-      setRect(windowEl,r.x+r.w/2-width/2+dx*width,upper,width,height);
-      windowEl.style.maskImage=S.k===0?'linear-gradient(to left, transparent, black 14%)':
-        'linear-gradient(to right,transparent,black 10%,black 90%,transparent)';
-      mist.style.cssText=windowEl.style.cssText;
-      plate.style.opacity=smoothstep(0,.5,S.tr.t);
+      inspect.rotate(ins,S.k,S.tr.idle||0);
+      if(macroFrame!==details||macroKey!==key){
+        macroFrame=details;macroKey=key;
+        const r=details.subject, mobile=details.portrait,grip=S.k===1;
+        const width=Math.min(r.w*(mobile?1.25:1.12),r.h*(grip?2.45:ins.id==='mouth-mirror'?1.91:2.08));
+        const height=width/1.6;
+        const dx=grip?-.002:mobile?.113:.051;
+        const upper=r.y+(r.h-height)/2;
+        setRect(windowEl,r.x+r.w/2-width/2+dx*width,upper,width,height);
+        // The software captures are framed at 35 degrees. Align their shaft
+        // closer to the GL camera. Feather only cropped edges of the source,
+        // including when they fall inside the display on a very wide screen.
+        windowEl.style.rotate=(grip?(mobile?7:17):(mobile?-8:-15))+'deg';
+        const rim='#000 66%,#000f 70%,#000d 75%,#0008 81%,#0003 88%,#0001 94%,transparent 100%';
+        windowEl.style.maskImage=grip?
+          'radial-gradient(ellipse 57% 63% at 50% 50%,'+rim+'),linear-gradient(to right,transparent,#000 7% 93%,transparent),linear-gradient(to bottom,transparent,#000 8% 92%,transparent)':
+          'radial-gradient(ellipse 78% 85% at 30% 36%,'+rim+'),linear-gradient(to left,transparent,#000 8%),linear-gradient(to top,transparent,#000 10%)';
+        // Place the focus falloff on the tool itself in tall windows.
+        const edge=Math.max(r.y,r.y+r.h*.5-height*(mobile?.40:.32));
+        const top=!grip&&mobile?Math.max(r.y,edge-.09*height):edge;
+        plate.style.setProperty('--scene-top',top+'px');
+        plate.style.setProperty('--scene-bottom',(vh-r.y-r.h+edge-r.y)+'px');
+        plate.style.setProperty('--scene-fade',Math.min(details.fadeSize,height*.16,r.h*.20)+'px');
+        mist.style.cssText=windowEl.style.cssText;
+      }
+      plate.style.opacity=handoff?phase.alpha:smoothstep(0,.5,S.tr.t);
     }else{
       plate.style.opacity=S.tr&&!S.tr.switching?1-smoothstep(0,.32,S.tr.t):0;
       if(!S.tr||S.tr.t>.32)releaseTurn();
+      if(focus)inspect.stop();
       focus='';
     }
   }
-  return {kind:'dom',ready,lamp,get readyForFilm(){return !movieOn||failed||movie.readyState>=2;},setSize,render,overDisplay,start,rewind,settle,releaseTurn,get openPose(){return movieOn&&!failed;},get settled(){return !movieOn||ended||failed;},setFrame:f=>details=f,slotsPx:S=>hitSlots(N,S.row,aspect,vh,S.elapsed,reduced?0:1)};
+  return {kind:'dom',ready,lamp,get readyForFilm(){return !movieOn||failed||movie.readyState>=2;},setSize,render,overDisplay,start,rewind,settle,releaseTurn(){releaseTurn();inspect.stop();focus='';},get openPose(){return movieOn&&!failed;},get settled(){return !movieOn||ended||failed;},setFrame:f=>details=f,slotsPx:S=>hitSlots(N,S.row,aspect,vh,S.elapsed,reduced?0:1)};
 }

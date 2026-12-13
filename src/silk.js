@@ -1,7 +1,21 @@
 // One studio in linear space for the chair, its live monitor and the collection.
 import * as THREE from 'three';
 export const AGX_LOOK={power:1.2,sat:1.1};
+// Reuse the studio's own linear radiance to withdraw a single subject at
+// the midpoint of a change, without a dark frame or a second visible mesh.
+export const detailLight = /* glsl */ ` 
+vec3 detailLight(vec2 p,float profile){
+  float backdrop=exp(-p.x*p.x*1.12-(p.y-.04)*(p.y-.04)*3.9);
+  float horizon=exp(-p.x*p.x*2.9-(p.y+.039)*(p.y+.039)*33.);
+  vec2 light=p-vec2(0.,-.032);
+  float spot=exp(-dot(light,light)*4.7);
+  vec3 macro=vec3(.006,.007,.0085)+vec3(.016,.022,.027)*spot+vec3(.004,.006,.007)*backdrop;
+  vec3 span=vec3(.006,.007,.008)+vec3(.015,.018,.023)*backdrop+vec3(.008,.010,.014)*horizon;
+  return mix(macro*.74,span*.63,profile);
+}
+`;
 const FRAG=/* glsl */ `
+${detailLight}
 uniform vec2 uResolution, uFlow;
 uniform vec4 uFragMap;
 uniform float uTime,uGrade;
@@ -19,15 +33,10 @@ void main(){
     float key=exp(-dot(m,m)*1.99-ray*ray*3.9);
     float slash=exp(-sqrt((ray-.061)*(ray-.061)+.0043)*8.6-dot(m,m)*2.);
     float backdrop=exp(-p.x*p.x*1.12-(p.y-.04)*(p.y-.04)*3.9);
-    float horizon=exp(-p.x*p.x*2.9-(p.y+.039)*(p.y+.039)*33.);
     vec3 studio=vec3(.006,.007,.0085)+vec3(.02,.022,.025)*backdrop;
     studio+=vec3(.040,.045,.052)*key+vec3(.011,.013,.016)*slash;
     studio*=.37+.63*smoothstep(-.5,-.16,p.y);
-    vec2 light=p-vec2(0.,-.032);
-    float spot=exp(-dot(light,light)*4.7);
-    vec3 macro=vec3(.006,.007,.0085)+vec3(.016,.022,.027)*spot+vec3(.004,.006,.007)*backdrop;
-    vec3 span=vec3(.006,.007,.008)+vec3(.015,.018,.023)*backdrop+vec3(.008,.010,.014)*horizon;
-    c=mix(studio*.68,mix(macro*.74,span*.63,profile),detail);
+    c=mix(studio*.68,detailLight(p,profile),detail);
   }
   gl_FragColor=vec4(c,0.);
 }`;

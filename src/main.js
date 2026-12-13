@@ -4,8 +4,9 @@ import {createPreloader} from './preload.js';
 import {prepareModels} from './pack.js';
 import {paintStudio} from './studio.js';
 import {revealName,createPointer} from './ui-motion.js';
-import {wrap,wrapRel,clamp,nearestSlot,carouselMetrics,detailFrame,contentWidth} from './layout.js';
-import {advanceTray,advanceCollection,createState,travel,focusRow,transition,advanceDetail,updateMotion,indexOfRow,fling,nearest} from './motion.js';
+import {fitName} from './item-name.js';
+import {railPose,wrap,wrapRel,clamp,nearestSlot,carouselMetrics,detailFrame,contentWidth} from './layout.js';
+import {productPhase,advanceTray,advanceCollection,createState,travel,focusRow,transition,advanceDetail,updateMotion,indexOfRow,fling,nearest} from './motion.js';
 import {createDOMView} from './dom.js';
 import data from '../site/assets/catalogo.json';
 
@@ -69,17 +70,18 @@ function assessLayout(){
   product.dataset.layout=rough.name;
   product.dataset.chapter=S.k;
   put('copy-w',rough.text.w);put('centre-w',contentWidth(w,h));
+  if(S.mode==='product')fitName(titleInk,rough.text.w);
   const headerBottom=logo.getBoundingClientRect().bottom;
   frame=detailFrame(w,h,rough.text.w,textBox.offsetHeight,safe,S.k,S.mode==='product'?headerBottom:0);
   const {subject:r}=frame;
   put('tabs-y',frame.tabY);put('tabs-h',frame.tabs);
-  put('turn-x',w/2);put('turn-y',frame.turnY);
+  put('turn-y',frame.turnY);
   put('scene-top',r.y);put('scene-bottom',h-r.y-r.h);
   put('scene-fade',Math.max(14,Math.min(frame.fadeSize,r.h*.25)));
-  put('copy-x',frame.text.x);put('copy-y',frame.text.y);
+  put('copy-y',frame.text.y);
   put('rail-height',frame.rail.h);put('rail-bottom',frame.rail.b);put('rail-width',frame.rail.width);
   put('fade-bottom',frame.fadeBottom);put('fade-size',frame.fadeSize);
-  const space=tracks.clientWidth;
+  const space=trackSpan=tracks.clientWidth;
   railWidth=Math.max(44,space/(space<270?4.84:space<560?5.18:7.18));
   put('slot',railWidth);
   fallback.setFrame(frame);
@@ -92,16 +94,16 @@ function resize(){
   gl?.setSize(innerWidth,innerHeight);
   assessLayout();
 }
-let previousRail=NaN,previousSlot=NaN;
+let previousRail=NaN,previousSlot=NaN,trackSpan=0;
 function updateRail(){
   const row=railDrag?.active?railDrag.row:S.row;
   if(row===previousRail&&previousSlot===railWidth)return;
   previousRail=row;previousSlot=railWidth;
   for(let i=0;i<N;i++){
-    const b=thumbs[i],rel=wrapRel(i-row,N),a=Math.abs(rel);
-    const scale=.825+.175*Math.pow(Math.max(0,1-Math.min(a,1)),2);
-    b.style.transform='translate3d(calc(-50% + '+(rel*railWidth).toFixed(2)+'px),'+Math.min(3,a*1.35)+'px,0) scale('+scale+')';
-    b.style.opacity=(a>5.04?0:1-.105*Math.min(1,a)-.05*Math.min(4,a)).toFixed(2);
+    const b=thumbs[i],p=railPose(i,row,N,railWidth,trackSpan);
+    b.style.transform='translate3d(calc(-50% + '+p.x.toFixed(3)+'px),'+p.y.toFixed(2)+'px,0) scale('+p.scale.toFixed(4)+')';
+    b.style.opacity=p.alpha.toFixed(3);
+    b.style.setProperty('--glint',p.glint.toFixed(3));
   }
 }
 function syncEdition(){
@@ -132,9 +134,6 @@ coatings.forEach((b,j)=>{
 });
 function refreshProduct(){
   const {i}=S.tr,ins=list[i],sec=ins.sections[S.k];
-  $('#d-name').textContent=ins.name;
-  $('#d-head').textContent=sec.heading;
-  $('#d-copy').textContent=sec.copy;
   btns.forEach((b,k)=>{
     b.textContent=ins.sections[k].label;
     if(k===S.k)b.setAttribute('aria-current','step');
@@ -150,9 +149,33 @@ function refreshProduct(){
   product.classList.toggle('profile',S.k===2);
   syncEdition();
   $('#turn-btn').hidden=S.k!==2;
-  live.textContent=ins.name+'. '+names[selectedFinishes[i]]+'. '+sec.heading+'. '+sec.copy;
-  document.title=ins.name+' — '+sec.heading+' | Memento Dental';
+  live.textContent=ins.name+'. '+names[selectedFinishes[i]]+'. '+sec.copy;
+  document.title=ins.name+' | Memento Dental';
   layoutDirty=true;
+}
+const titleInk=$('#d-head'),titleLabel=$('#d-head span'),bodyInk=$('#d-copy');
+let caption='',captionMode='';
+function syncCaption(tr){
+  const phase=productPhase(tr),ins=list[phase.index],sec=ins.sections[S.k];
+  const key=ins.id+'/'+S.k;
+  const moving=tr.switching&&tr.t<1&&!reduced;
+  if(moving&&captionMode!=='switch')bodyInk.getAnimations?.().forEach(a=>a.cancel());
+  if(caption!==key){
+    const sameName=titleLabel.textContent===ins.name;
+    titleLabel.textContent=ins.name;bodyInk.textContent=sec.copy;
+    caption=key;layoutDirty=true;
+    if(sameName&&!moving&&!reduced){
+      bodyInk.getAnimations?.().forEach(a=>a.cancel());
+      bodyInk.animate?.([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+        {duration:395,easing:'cubic-bezier(.22,.74,.15,1)'});
+    }
+  }
+  if(moving||captionMode==='switch'){
+    for(const ink of [titleInk,bodyInk]){
+      ink.style.opacity=moving?phase.alpha.toFixed(3):'';
+    }
+    captionMode=moving?'switch':'';
+  }
 }
 function sync(){
   const m=S.mode,changing=m!==mode,tr=S.tr;
@@ -171,7 +194,7 @@ function sync(){
     studio.hidden=m!=='hero';
     hero.inert=m!=='hero';product.inert=m!=='product';car.inert=m!=='carousel';
     ctaHeld=false;noteInput();
-    if(m!=='product'){document.title='Memento Dental — Instrument collection';textKey='';}
+    if(m!=='product'){document.title='Memento Dental — Instrument collection';textKey='';caption='';}
     if(m==='carousel')carIndex=-1;
     if(m==='product')layoutDirty=true;
   }
@@ -198,7 +221,8 @@ function sync(){
   }
   if(m==='product'){
     if(textKey!==tr.id){textKey=tr.id; refreshProduct();}
-    const conceal=!reduced&&tr.t<(tr.switching?.39:tr.from===null?.47:.36);
+    syncCaption(tr);
+    const conceal=!reduced&&!tr.switching&&tr.from===null&&tr.t<.47;
     product.classList.toggle('changing',conceal);
     if(layoutDirty)assessLayout();
     updateRail();
@@ -304,7 +328,6 @@ for(const event of ['pointerup','pointercancel','blur'])
   window.addEventListener(event,()=>{ctaHeld=false;});
 document.addEventListener('visibilitychange',()=>{ctaHeld=false;last=clock();noteInput();});
 window.addEventListener('resize',resize);
-document.fonts.ready.then(()=>layoutDirty=true);
 // Focus styling belongs to deliberate keyboard navigation. A pointer
 // or a wheel interaction cancels the last keyboard highlight immediately.
 function pointerMode(){
@@ -484,26 +507,45 @@ function finishGesture(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,finishGesture);
 tracks.addEventListener('pointerdown',e=>{
   if(e.button||!e.isPrimary)return;
-  railDrag=dragStart(e);railDrag.start=S.row;
+  if(railDrag||S.mode!=='product')return;
+  railSuppress=0;noteInput();
+  railDrag=dragStart(e);railDrag.start=railDrag.row=S.row;
+  railDrag.wasMoving=!!S.glide;
+  S.glide=null;S.rowTarget=S.row;
+  // Capture from the first press, including the empty gaps. A cancellation
+  // outside the ribbon must never leave the old virtual row active.
+  tracks.setPointerCapture(e.pointerId);
+  railDrag.hit=e.target.closest('.tiny')?.dataset.index;
 });
 tracks.addEventListener('pointermove',e=>{
   const g=railDrag;if(!g||g.id!==e.pointerId)return;
+  if(e.target!==tracks&&!tracks.contains(e.target))return;
   const {dx}=dragUpdate(g,e);
   if(g.axis==='x'){
-    if(!g.active){g.active=true;tracks.setPointerCapture(e.pointerId);}
+    g.active=true;
     g.row=g.start-dx/railWidth;
   }
 });
 function finishRail(e){
   const g=railDrag;if(!g||g.id!==e.pointerId)return;
   railDrag=null;
-  if(!g.active||S.mode!=='product')return;
-  railSuppress=clock()+260;
-  const v=clock()-g.t>85||reduced||e.type==='pointercancel'?0:g.velocity;
-  const idx=e.type==='pointercancel'?selected():wrap(fling(g.row,-v,railWidth,N),N);
+  if(S.mode!=='product')return;
+  noteInput();
+  railSuppress=clock()+230;
+  const cancelled=e.type!=='pointerup';
+  if(!g.active){
+    if(!cancelled&&!g.axis&&g.hit!=null&&Number(g.hit)!==selected())switchItem(Number(g.hit));
+    else if(g.wasMoving)focusRow(S,nearest(selected(),S.row,N),reduced?0:315,clock());
+    return;
+  }
+  const v=clock()-g.t>85||reduced||cancelled?0:g.velocity;
   S.row=g.row;
-  if(idx===selected())focusRow(S,nearest(idx,S.row,N),320,clock());
-  else switchItem(idx);
+  const dest=cancelled?nearest(selected(),S.row,N):fling(g.row,-v,railWidth,N);
+  const i=wrap(dest,N);
+  if(selected()!==i)switchItem(i);
+  const ms=reduced?0:clamp(235+Math.abs(dest-g.row)*124,240,610);
+  focusRow(S,dest,ms,clock(),-v/railWidth);
+
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])tracks.addEventListener(type,finishRail);
 
@@ -600,7 +642,7 @@ function tick(now){
   // highest cadence while dragging, rotating, or crossing the display.
   const key=reduced?[S.mode,S.id,S.row,S.k,S.p,S.spin,selectedFinishes[selected()],ready,innerWidth,innerHeight].join('/'):'';
   const skipStatic=reduced&&key===lastStill&&!resized;
-  const skipIdle=!reduced&&!resized&&idle&&now-lastDraw<(S.mode==='product'?(view===fallback?120:31):still?31:0);
+  const skipIdle=!reduced&&!resized&&idle&&now-lastDraw<(S.mode==='product'?(view===fallback&&S.k===2?120:31):still?31:0);
   const drawTime=Math.min(.085,Math.max(.0001,(now-lastDraw)/1000));
   if(skipStatic||skipIdle){requestAnimationFrame(tick);return;}
   lastStill=key;lastDraw=now;
@@ -608,7 +650,9 @@ function tick(now){
   if(S.mode==='hero')intro.practical(view.lamp);
   requestAnimationFrame(tick);
 }
-document.fonts?.ready.then(()=>{layoutDirty=true;});
+const refreshType=()=>{layoutDirty=true;};
+document.fonts?.ready.then(refreshType);
+document.fonts?.addEventListener?.('loadingdone',refreshType);
 resize();readUrl();sync();fallback.render(S,0);
 if(intro.active){
   // Let the first text paint before filling the high-DPI studio canvas.

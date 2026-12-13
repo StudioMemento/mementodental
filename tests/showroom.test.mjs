@@ -372,7 +372,7 @@ test('Intro words and all eleven names preserve shaping and space around the ink
  const intro=file(new URL('../src/intro.js',import.meta.url),'utf8');
  assert.match(intro,/word.textContent=text/);
  const css=file(new URL('../src/showroom.css',import.meta.url),'utf8');
- assert.match(css,/#inst-name,#d-head,#intro-copy \.sw\{\s*overflow:visible;[^}]*padding:\.2em \.22em/);
+ assert.match(css,/#inst-name,#d-head span,#intro-copy \.sw\{\s*overflow:visible;[^}]*padding:\.2em \.22em/);
  assert.doesNotMatch(css,/\.sc\s*\{/);
 });
 test('The opening film and both stills preserve the studio behind the chair',()=>{

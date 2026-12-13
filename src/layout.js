@@ -102,26 +102,34 @@ export function contentWidth(vw,vh){
   const base=.80-.10*smoothstep(520,840,vw)-.10*smoothstep(1040,1480,vw);
   return Math.min(1440,vw*(vw>vh&&vh<=600?.86:base));
 }
+// One pair of guides for the name, description, finishes and view buttons.
+// In short landscape windows the same column narrows to preserve the stage.
+export function productWidth(vw,vh){
+  const portrait=vw<=vh||vw<=740&&vh>=540;
+  const cap=portrait?Math.min(350,Math.max(245,.47*vh)):
+    vh<=600?clamp(vh*.59,204,297):clamp(Math.min(vw*.21,vh*.39),297,408);
+  return Math.min(contentWidth(vw,vh),cap);
+}
 // The same optical axis is used for macro, grip and presentation. Reserve
 // space for measured text (including wrapping) and for the thumb rail first.
 export function detailFrame(vw,vh,tw=0,th=0,safe=0,chapter=0,safeTop=0){
   const portrait=vw<=vh||vw<=740&&vh>=540,short=vh<=600&&!portrait;
   const profile=chapter===2,mini=short&&vh<=455;
-  const rh=short?clamp(vh*.109,33,60):clamp(vh*(portrait?.099:.112),52,144);
+  const rh=mini?clamp(vh*.092,29,42):short?clamp(vh*.109,33,60):clamp(vh*(portrait?.099:.112),52,144);
   const rb=Math.max(safe,short?3:clamp(.019*vh,8,34));
   const rail={h:rh,b:rb,width:Math.min(1100,vw*(portrait?.98:.78))};
-  const tabs=mini?30:short?34:clamp(.059*vh,40,65);
+  const tabs=mini?26:short?34:clamp(.059*vh,40,65);
   const tabY=vh-rh-rb-tabs-(short?2:clamp(vh*.016,6,24));
-  const w=Math.min(contentWidth(vw,vh),portrait?640:1040);
-  const y=Math.max(safeTop,short?mini?33:39:clamp(vh*.079,54,132));
+  const w=productWidth(vw,vh);
+  const y=Math.max(safeTop,short?mini?29:39:clamp(vh*.079,54,132));
   const text={x:(vw-w)/2,y,w,h:th};
-  const gap=short?6:clamp(.022*vh,11,34);
+  const gap=mini?4:short?6:clamp(.022*vh,11,34);
   const start=y+th+gap;
-  const reserve=profile?(mini?26:short?30:clamp(.053*vh,39,62)):0;
+  const reserve=profile?(mini?24:short?30:clamp(.053*vh,39,62)):0;
   const height=Math.max(12,tabY-reserve-gap*.32-start);
   const width=Math.min(vw*(portrait?.951:.902),profile?1.63*vh:1.75*vh,2250);
   const r={x:(vw-width)/2,y:start,w:width,h:height};
-  const fadeBottom=vh-(r.y+r.h),fadeSize=clamp(r.h*.21,36,163);
+  const fadeBottom=vh-(r.y+r.h),fadeSize=clamp(r.h*.17,36,148);
   return {vw,vh,portrait,short,profile,chapter,name:'centre',centred:true,
     text,subject:r,rail,tabY,tabs,turnY:tabY-reserve*.5,fadeBottom,fadeSize};
 }
@@ -147,4 +155,14 @@ export function nearestSlot(slots,x,y){
     if(distance<best&&over<32&&distance<Math.max(27,Math.min(s.length*.113,s.w*cs*.47))){best=distance;hit=s;}
   }
   return hit;
+}
+
+// One fractional rail coordinate drives translation, brightness and scale.
+// A wrapped slot has zero energy well outside both clipping boundaries.
+export function railPose(i,row,count,slot,width){
+  const rel=wrapRel(i-row,count),a=Math.abs(rel);
+  const focus=1-smoothstep(0,1.06,a);
+  const edge=1-smoothstep(width/(2*slot)+.12,width/(2*slot)+.62,a);
+  return {x:rel*slot,y:3*smoothstep(0,2.4,a),scale:.822+.178*focus,
+    glint:1.075+.213*focus,alpha:edge*(1-.12*(1-focus)-.18*smoothstep(1,4,a))};
 }

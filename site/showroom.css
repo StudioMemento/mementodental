@@ -1,7 +1,7 @@
 @font-face{font-family:Inter;src:url(assets/brand/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Dental;src:url(assets/brand/MementoDentalSans-Regular.woff2) format("woff2");font-display:swap}
 :root{
- --ink:#f5f5f7;--blue:#00d1ff;--secondary:#d3d9dd;--pad:clamp(20px,4.4vw,82px);
+ --axis:50%;--ink:#f5f5f7;--blue:#00d1ff;--secondary:#d3d9dd;--pad:clamp(20px,4.4vw,82px);
  --top:max(env(safe-area-inset-top),clamp(14px,3.55vh,49px));--foot:max(env(safe-area-inset-bottom),clamp(12px,3.42vh,47px));
  --ease:cubic-bezier(.22,.74,.15,1);color-scheme:dark
 }
@@ -22,7 +22,7 @@ svg{display:block;width:22px;height:22px;flex-shrink:0}
 #poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #gl{display:block;opacity:0;transition:opacity .16s ease;z-index:2}
 body.gl #gl{opacity:1}body.gl .fb{visibility:hidden;transition:visibility 0s .16s}
-header{position:fixed;top:var(--top);left:50%;transform:translateX(-50%);z-index:12;line-height:0;pointer-events:none}
+header{position:fixed;top:var(--top);left:var(--axis);transform:translateX(-50%);z-index:12;line-height:0;pointer-events:none}
 #logo{display:flex;min-height:44px;padding:8px;margin:-10px auto 0;pointer-events:auto}
 #logo .lockup{width:clamp(183px,min(20vw,38vh),335px);height:auto;display:block}
 #logo:disabled{cursor:default;opacity:1}
@@ -113,36 +113,35 @@ body[data-mode=carousel]:not(.gl) #edges:after{content:"";position:absolute;inse
   #finish-btn:hover img{translate:3px 0}
 }
 #detail,.profile-actions{display:contents}
-#text,#chapters{position:absolute;left:var(--copy-x);width:var(--copy-w)}
-#text{top:var(--copy-y);transition:opacity .18s,transform .33s var(--ease)}
-#ui-product.changing #text{opacity:0;transform:translateY(7px)}
-#d-name{color:var(--blue);font-size:clamp(15px,1.32vw,24px);font-weight:465;letter-spacing:-.027em;margin-bottom:clamp(5px,.78vh,11px)}
-#d-head{font:385 clamp(33px,min(4.05vw,7.83vh),81px)/1.135 Inter,sans-serif;letter-spacing:-.054em;text-wrap:balance}
-#d-copy{max-width:36ch;font-size:clamp(15px,1.32vw,22px);line-height:1.43;letter-spacing:-.022em;color:var(--secondary);margin-top:clamp(12px,1.75vh,26px);text-wrap:pretty}
-#ui-product{--choice-w:min(var(--copy-w),clamp(304px,22.4vw,449px));--choice-gap:clamp(6px,.55vw,13px)}
-#chapters{top:var(--tabs-y);width:var(--choice-w);height:var(--tabs-h);
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--choice-gap)}
+#text,#chapters{position:absolute;left:var(--axis);translate:-50% 0;width:var(--copy-w)}
+#text{top:var(--copy-y);text-align:center;transition:opacity .18s,transform .33s var(--ease)}
+#ui-product.changing #text{opacity:0;transform:translateY(6px)}
+#ui-product{--choice-gap:clamp(6px,.52vw,13px)}
+#d-head{position:relative;width:100%;font:370 40px/1 Inter,sans-serif;letter-spacing:-.052em;overflow:visible}
+#d-head span{position:absolute;left:var(--ink-x,0px);top:var(--ink-y,0px);width:max-content;text-align:left}
+#ui-product #d-head span{white-space:nowrap}
+#d-copy{width:100%;display:grid;align-content:center;min-height:2lh;letter-spacing:-.022em;color:var(--secondary);text-wrap:balance;overflow-wrap:break-word}
+#finishes,#chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--choice-gap)}
+#finishes{width:100%;align-items:center}
+#chapters{top:var(--tabs-y);height:var(--tabs-h)}
+#chapters button:first-child{justify-content:flex-start}
+#chapters button:last-child{justify-content:flex-end}
 #chapters button{flex:1;font-size:clamp(15px,1.13vw,20px);font-weight:430;letter-spacing:-.025em;color:#d9dcde}
 #chapters button[aria-current=step]{color:var(--blue);font-weight:490}
 @media(hover:hover) and (pointer:fine){#chapters button:not([aria-current=step]):hover{color:white}}
-#ui-product[data-layout=centre] #text{text-align:center}
-#ui-product[data-layout=centre] #chapters{left:50%;translate:-50% 0}
-#ui-product[data-layout=centre] #d-head{font-weight:370;font-size:clamp(33px,min(4vw,6.1vh),75px)}
-#ui-product[data-layout=centre] #d-name{margin:0 0 3px}
-#ui-product[data-layout=centre] #d-copy{max-width:50ch;margin:1vh auto 0;text-wrap:balance}
 #ui-product:not(.profile) .profile-actions button{visibility:hidden}
-.turn{position:absolute;left:var(--turn-x);top:var(--turn-y);translate:-50% -50%;width:73px;height:44px;color:var(--blue)}
+.turn{position:absolute;left:var(--axis);top:var(--turn-y);translate:-50% -50%;width:73px;height:44px;color:var(--blue)}
 .turn img{width:40px;height:auto;transition:rotate .36s var(--ease);filter:drop-shadow(0 1px 3px #0007)}
 @media (hover:hover){.turn:hover img{rotate:24deg}}
 #rail{position:absolute;bottom:var(--rail-bottom);height:var(--rail-height);left:50%;translate:-50% 0;width:min(95vw,var(--rail-width));display:flex;align-items:center;gap:5px;transition:transform .6s var(--ease),opacity .4s}
 #rail:before{content:"";position:absolute;left:0;bottom:-14%;width:100%;height:46%;background:radial-gradient(ellipse at center,#40526142,transparent 65%)}
 #ui-product[inert] #rail{transform:translateY(65%);opacity:0}
-#tracks{position:relative;overflow:hidden;flex:1;height:100%;touch-action:none;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+#tracks{position:relative;overflow:hidden;overflow:clip;flex:1;height:100%;touch-action:none;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 #ui-product:not([inert]) #tracks{pointer-events:auto;cursor:grab}
 #tracks:active,#tracks:active button{cursor:grabbing}
-.tiny{position:absolute;left:50%;bottom:0;width:var(--slot);height:100%;transform-origin:50% 50%;touch-action:none;will-change:transform,opacity}
-.tiny img{height:92%;width:auto;object-fit:contain;filter:brightness(1.09) drop-shadow(0 4px 5px #000b);transform:rotate(12.5deg);transition:scale .3s}
-#rail .tiny[aria-current=true] img{filter:brightness(1.28) drop-shadow(0 3px 8px #000b)}
+.tiny{position:absolute;left:50%;bottom:0;width:var(--slot);height:100%;transform-origin:50% 50%;touch-action:none;will-change:transform,opacity;transition:none;min-height:0;min-width:0}
+.tiny img{height:92%;width:auto;max-width:95%;object-fit:contain;filter:brightness(var(--glint,1.08)) drop-shadow(0 4px 5px #000b);transform:rotate(12.5deg);transition:scale .3s}
+#rail .tiny:active{scale:1}
 @media(hover:hover) and (pointer:fine){.tiny:not([aria-current=true]):hover img{scale:1.055}}
 body.keyboard .tiny:focus-visible{outline-offset:-3px}
 
@@ -167,9 +166,9 @@ body[data-mode=product]:has(.profile) .fb{background:radial-gradient(ellipse 65%
 body[data-mode=hero] .fb-screen{background:radial-gradient(ellipse at 38% 30%,#222529,#101217 52%,#090a0d 92%)}
 .fb-screen:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(123deg,#b7d2ef07 4%,#d1eaff16 29%,#b5dafc04 58%,transparent 73%);opacity:var(--coat,1)}
 .fb-row .fb-item{filter:blur(var(--soft,0px)) drop-shadow(-1.6vh 4.5vh 1.48vh #000e);will-change:transform}
-.fb-picture{width:100%;height:100%;object-fit:contain;filter:drop-shadow(-1vh 3vh 1.4vh #0008)}
-.fb-window{position:absolute;overflow:hidden;mask-composite:intersect}
-.fb-plate{pointer-events:none}
+.fb-picture{display:block;width:100%;height:100%;object-fit:contain}
+.fb-window{position:absolute;overflow:visible;mask-composite:intersect}
+.fb-plate{pointer-events:none;isolation:isolate}
 
 /* One sharp pass and a defocused copy with reciprocal feathering, for
    browsers without WebGL. Only the tool layer goes through these masks. */
@@ -177,18 +176,16 @@ body[data-mode=hero] .fb-screen{background:radial-gradient(ellipse at 38% 30%,#2
 .fb-clear{mask-image:linear-gradient(90deg,transparent 0%,#0004 8%,#000c 17%,#000 26% 74%,#000c 83%,#0004 92%,transparent)}
 .fb-softrow{mask-image:linear-gradient(90deg,#000 0%,#000b 8%,#0003 17%,transparent 26% 74%,#0003 83%,#000b 92%,#000)}
 .fb-softrow .fb-item{filter:blur(clamp(6px,1vw,17px))}
-/* The top and bottom fade are strictly inside the measured product zone. */
-.fb-plate:not(.whole){
-  mask-image:linear-gradient(to bottom,transparent var(--scene-top),#000 calc(var(--scene-top) + var(--scene-fade)),#000 calc(100% - var(--scene-bottom) - var(--scene-fade)), transparent calc(100% - var(--scene-bottom)));
-}
+/* Crossfade only sharp and defocused samples of the same subject. */
 .fb-detail-focus:not(.whole){
   mask-image:linear-gradient(to bottom,transparent var(--scene-top),#000 calc(var(--scene-top) + var(--scene-fade)),#000 calc(100% - var(--scene-bottom) - var(--scene-fade)),transparent calc(100% - var(--scene-bottom)))
 }
 .fb-boundary{
+  mix-blend-mode:plus-lighter;
   mask-image:linear-gradient(to bottom,black var(--scene-top),transparent calc(var(--scene-top) + var(--scene-fade)),transparent calc(100% - var(--scene-bottom) - var(--scene-fade)),black calc(100% - var(--scene-bottom)))
 }
 .fb-boundary .fb-picture{filter:none}
-.fb-boundary .fb-window{filter:blur(clamp(7px,1.4vh,20px))}
+.fb-boundary .fb-window{filter:blur(clamp(3px,.64vh,8px))}
 .fb-tray{position:absolute;display:block;pointer-events:none}
 /* 04 Taglio. The fixed origin is the physical pointer. Both pointer
    silhouettes meet at (13,10) in the 64-unit artwork, gestures at (32,32). */
@@ -250,17 +247,17 @@ body.opening #gl,body.opening .fb{transition:none}
 body.opening #ui-hero{pointer-events:none}
 /* Add ink room to each full run, independent of layout width. Glyphs
    must be free to overhang the first and last advance. */
-#inst-name,#d-head,#intro-copy .sw{
+#inst-name,#d-head span,#intro-copy .sw{
   overflow:visible;white-space:normal;
   padding:.2em .22em;
   margin:-.2em -.22em;
   font-kerning:normal
 }
 #inst-name,#intro-copy .sw{white-space:nowrap}
-#d-name,#d-copy,#chapters button,button span{overflow:visible}
+#d-copy,#chapters button,button span{overflow:visible}
 #d-copy{color:#d5d7da}
 @supports ((background-clip:text) or (-webkit-background-clip:text)){
- #inst-name,#d-head,#intro-copy .sw:not(.studio){
+ #inst-name,#d-head span,#intro-copy .sw:not(.studio){
    background-image:linear-gradient(180deg,#f9f8f3 20%,#f0ede7 46%,#c7c4c0 65%,#a09d99 82%);
    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent
  }
@@ -275,10 +272,6 @@ body.opening #ui-hero{pointer-events:none}
  #inst-name{font-size:min(9.46vw,5.4vh);letter-spacing:-.061em}
  #view-btn img{width:37px}
  #edge-l,#edge-r{width:18%}
- #d-name{font-size:clamp(15px,3.53vw,20px);margin-bottom:5px}
- #d-head{font-size:clamp(29px,7.25vw,50px);line-height:1.14;letter-spacing:-.05em}
- #d-copy{font-size:clamp(16px,3.75vw,20px);margin:10px auto 0;line-height:1.43;max-width:35ch;text-wrap:balance}
- #ui-product{--choice-w:min(var(--copy-w),390px)}
  #chapters button{font-size:clamp(15px,3.6vw,19px)}
  #pin{display:none}
  #back-btn,#finish-btn{min-width:44px;justify-content:center}
@@ -298,23 +291,12 @@ body.opening #ui-hero{pointer-events:none}
  #ui-carousel{gap:4px;padding-bottom:max(8px,env(safe-area-inset-bottom),2.6vh)}
  #inst-name{font-size:clamp(23px,min(7.7vh,5vw),39px)}
  #view-btn{height:44px}
- #d-name{margin:0 0 4px;font-size:14px}
- #d-head{font-size:clamp(23px,min(4.75vw,6.4vh),33px);line-height:1.14}
- #d-copy{font-size:clamp(13px,3.7vh,16px);line-height:1.3;margin-top:7px}
  #chapters button{min-height:36px;font-size:14px;padding:0}
  #rail{left:auto;right:3.1vw;translate:0 0;width:47vw;gap:0}
  #pin{display:none}
  .turn img{width:34px}
 }
-@media(max-height:390px) and (min-aspect-ratio:1/1){
- #d-name{font-size:12px;margin-bottom:2px}
- #d-head{font-size:clamp(21px,3.5vw,26px)}
- #d-copy{font-size:13px;margin-top:5px}
-}
 @media(max-width:370px),(max-height:675px) and (max-aspect-ratio:1/1){
- #d-name{font-size:14px;margin-bottom:3px}
- #d-head{font-size:clamp(23px,6.9vw,27px)}
- #d-copy{margin-top:7px;font-size:14px;line-height:1.34}
  #chapters button{padding:0;font-size:14px;min-height:39px}
  #ui-carousel{padding-bottom:max(6px,env(safe-area-inset-bottom));gap:0}
 
@@ -325,10 +307,6 @@ body.opening #ui-hero{pointer-events:none}
 @media(forced-colors:active){*{-webkit-text-fill-color:currentColor!important}}
 
 /* Three finishes. The two diagonal halves of Giunto act as the swatch. */
-#finishes{
-  display:grid;width:var(--choice-w);align-items:center;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--choice-gap);
-  margin-top:clamp(14px,2.7vh,36px);
-}
 #finishes button{
   --swatch:linear-gradient(127deg,#919ca8 4%,#e0e5e9 24%,#fff 42%,#9ba6b2 61%,#e6e9eb 87%);
   font:460 clamp(14px,1vw,17px)/1.2 Inter,sans-serif;letter-spacing:-.025em;
@@ -355,29 +333,24 @@ body.opening #ui-hero{pointer-events:none}
  #finishes button:hover{background-color:#23282f;transform:translateY(-1px)}
  #finishes button:not([aria-pressed=true]):hover{color:#fff}
 }
-#ui-product[data-layout=centre] #finishes{margin-inline:auto}
 
-#ui-product[data-layout=centre] #finishes{margin-top:clamp(10px,1.65vh,20px)}
-#ui-product[data-layout=centre] #d-copy{font-size:clamp(15px,min(1.38vw,2.04vh),22px);margin-top:.65vh}
 #ui-product.profile #text{z-index:1}
 #ui-product .turn{z-index:2}
 @media(max-aspect-ratio:109/100){
  body[data-mode=hero] header{top:max(env(safe-area-inset-top),calc(5.5vh - max(22px,min(4.23vw,2.36vh,25.4px) + 4px)))}
 }
 @media(max-width:1120px){
- #finishes{gap:7px}
+ #ui-product{--choice-gap:7px}
  #finishes button{font-size:14px;min-height:44px;padding-inline:4px;gap:6px}
  #finishes i{width:20px}
 }
 @media(max-width:920px) and (min-aspect-ratio:1/1),(max-width:382px){
- #finishes{gap:6px}
+ #ui-product{--choice-gap:6px}
  #finishes button{padding-inline:3px;gap:5px}
  #finishes i{width:18px}
 }
 @media(max-height:700px) and (min-aspect-ratio:1/1){
  #finishes{margin-top:12px}
- #ui-product[data-layout=centre] #d-copy{margin-top:4px}
- #ui-product[data-layout=centre] #d-head{font-size:min(3.9vw,5.2vh)}
 }
 @media(max-height:600px) and (min-aspect-ratio:1/1){
  #finishes{margin-top:9px}
@@ -401,7 +374,6 @@ body.opening #ui-hero{pointer-events:none}
 }
 @media(max-height:700px) and (max-aspect-ratio:1/1){
  #finishes button{min-height:40px}
- #d-copy{line-height:1.35}
 }
 @media(max-width:345px){
  #finishes button{padding-inline:1px}
@@ -425,20 +397,16 @@ body:not(.gl):not([data-mode=hero]) #edges:before{
   #finishes button{padding-inline:1px;gap:4px;font-size:14px}
   #finishes i{width:15px}
 }
-#chapters button,#finishes button{transition-property:transform,background-color}
+#chapters button,#finishes button{transition-property:transform,background-color,color}
 @media(prefers-reduced-motion:reduce){
   #view-btn img,#enter-btn img{opacity:1}
 }
 
-/* Precision · all three chapters use the same compact centred header. */
+/* Precision · all three views share the same optical column. */
 body[data-mode=product]{--top:max(env(safe-area-inset-top),clamp(12px,2.1vh,34px));--pad:clamp(16px,2.5vw,72px)}
 body[data-mode=product] #logo .emblem{width:clamp(25px,min(3.1vw,4.32vh),49px)}
 body[data-mode=product] #logo{min-height:40px}
-#ui-product[data-layout=centre]{--choice-w:min(var(--copy-w),clamp(297px,min(21vw,39vh),408px));--choice-gap:clamp(6px,.52vw,13px)}
-#ui-product[data-layout=centre] #text{text-align:center}
-#ui-product[data-layout=centre] #d-head{font-size:clamp(28px,min(4.2vw,5.48vh),72px);line-height:1.13;font-weight:370;letter-spacing:-.052em}
-#ui-product[data-layout=centre] #d-name{font-size:clamp(14px,min(1.48vw,1.98vh),21px);line-height:1.38;margin-bottom:clamp(2px,.4vh,6px)}
-#ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,min(1.4vw,1.88vh),20px);line-height:1.36;max-width:62ch;margin:.72vh auto 0}
+#ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,min(1.4vw,1.88vh,calc(var(--copy-w)*.051)),20px);line-height:1.32;margin:clamp(9px,1.38vh,20px) auto 0}
 #ui-product[data-layout=centre] #finishes{margin:clamp(9px,1.47vh,20px) auto 0}
 #ui-product #finishes button{font-size:clamp(13px,min(1.1vw,1.6vh),16px);min-height:clamp(39px,4.8vh,54px);gap:clamp(5px,.46vw,11px);border-radius:clamp(9px,.62vw,13px)}
 #ui-product #finishes i{width:clamp(17px,2.53vh,27px)}
@@ -448,10 +416,7 @@ body[data-mode=product] #logo{min-height:40px}
 #ui-product .turn img{width:clamp(26px,4.1vh,42px)}
 #ui-product #rail{left:50%;right:auto;translate:-50% 0;width:min(96vw,var(--rail-width))}
 @media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:540px){
-  #ui-product[data-layout=centre]{--choice-w:min(350px,var(--copy-w))}
-  #ui-product[data-layout=centre] #d-head{font-size:clamp(22px,min(6.78vw,5.05vh),46px)}
-  #ui-product[data-layout=centre] #d-name{font-size:clamp(14px,3.55vw,19px)}
-  #ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,3.73vw,18px);max-width:38ch;text-wrap:balance}
+  #ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,min(3.73vw,calc(var(--copy-w)*.051)),18px)}
   #ui-product #finishes button{font-size:clamp(13px,3.48vw,15px);min-height:42px}
   #ui-product #finishes i{width:clamp(15px,4.9vw,22px)}
   #ui-product .turn{height:39px}
@@ -460,13 +425,20 @@ body[data-mode=product] #logo{min-height:40px}
   body[data-mode=product]{--top:max(5px,env(safe-area-inset-top))}
   body[data-mode=product] #logo{min-height:34px;margin-top:-5px;padding:4px 8px}
   body[data-mode=product] #logo .emblem{width:clamp(20px,5.4vh,26px)}
-  #ui-product[data-layout=centre] #d-head{font-size:clamp(19px,5.1vh,30px)}
-  #ui-product[data-layout=centre] #d-name{font-size:clamp(12px,2.9vh,14px);line-height:1.1;margin-bottom:2px}
-  #ui-product[data-layout=centre] #d-copy{font-size:clamp(12px,3.05vh,15px);margin-top:3px;line-height:1.25}
+  #ui-product[data-layout=centre] #d-copy{font-size:clamp(12px,3.05vh,15px);margin-top:5px;line-height:1.21}
   #ui-product[data-layout=centre] #finishes{margin-top:clamp(4px,1.5vh,9px)}
   #ui-product #finishes button{min-height:clamp(29px,7.8vh,37px);font-size:12px}
   #ui-product #chapters button{font-size:13px}
   #ui-product .turn{height:26px}
   #ui-product .turn img{width:25px}
+}
+@media(max-height:455px) and (min-aspect-ratio:1/1){
+  body[data-mode=product] #logo{min-height:28px;padding-block:2px}
+  #ui-product .turn{height:24px}
+  #ui-product .turn img{width:23px}
+  #ui-product[data-layout=centre] #d-copy{margin-top:4px;line-height:1.16}
+  #ui-product[data-layout=centre] #finishes{margin-top:4px}
+  #ui-product #finishes button{padding-inline:1px;gap:4px}
+  #ui-product #finishes i{width:15px}
 }
 
