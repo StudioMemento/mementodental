@@ -46,6 +46,7 @@ const FINAL = /* glsl */`
 #include <packing>
 uniform sampler2D tColor, tDepth, tBloom, tSoft;
 uniform vec4 uSoft;
+uniform vec2 uTop;
 uniform float uCutout;
 uniform vec2 uTexel, uRes;
 uniform vec4 uRow;
@@ -169,6 +170,8 @@ void main() {
   // Blend it back progressively, then feather into the copy's graphite.
   float edge=uSoft.x*smoothstep(uRes.x<uRes.y?.61:.48,1.,abs(uv.x*2.-1.));
   float fall=clamp((uSoft.z-uv.y)/max(uSoft.w,.0001),0.,1.);
+  float upper=clamp((uv.y-uTop.x)/max(.0001,uTop.y),0.,1.);
+  fall=max(upper,fall);
   float join=uSoft.y*smoothstep(.0,.82,fall);
   float veil=max(edge,join);
   if(veil>.0001){
@@ -182,7 +185,7 @@ void main() {
   vec3 outc = sRGBTransferOETF(vec4(clamp(col, 0.0, 1.0), 1.0)).rgb;
   vec2 q = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   outc *= 1.0 - uVignette * smoothstep(0.45, 1.25, length(q));
-  float fade=uSoft.y*smoothstep(.16,1.,fall);
+  float fade=uSoft.y*smoothstep(.03,1.,fall);
   outc=mix(outc,vec3(16./255.),fade);
   // Compose the edge falloff before quantisation. Keep the same shading
   // on the monitor and on the full-frame collection, with no 8-bit scrim.
@@ -210,7 +213,7 @@ export function createPost(renderer, type, { taps = 24, mobile = false } = {}) {
   const prefilter=mk(PREFILTER,{tColor:{value:null},stepUV:{value:new THREE.Vector2()}},{defines:{SIDE:mobile?3:2}});
   const blurMat = mk(BLUR, { tColor: { value: null }, uDir: { value: new THREE.Vector2() } });
   const finalMat = mk(FINAL, {
-    tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, tSoft:{value:null}, uCutout:{value:0}, uSoft:{value:new THREE.Vector4()},
+    tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, tSoft:{value:null}, uCutout:{value:0}, uTop:{value:new THREE.Vector2(1,1)},uSoft:{value:new THREE.Vector4()},
     uRow: { value: new THREE.Vector4(0,0,1,0) }, uTexel: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() },
     uNear: { value: 0.1 }, uFar: { value: 60 }, uFocus: { value: 6 }, uK: { value: 4 }, uMaxR: { value: 10 }, uDof: { value: 0 },
     uZoom: { value: 0 }, uBloom: { value: 0.55 }, uVignette: { value: 0.058 }, uGrain: { value: 0.0048 }, uTime: { value: 0 }

@@ -60,7 +60,7 @@
           "part": "profile",
           "heading": "Opposing curves",
           "copy": "Two opposing curves give each end a distinct angle.",
-          "still": "assets/viste/coricama/03.webp",
+          "still": "assets/viste/coricama/bed.webp",
           "camera": {
             "target": [
               0,
@@ -80,7 +80,7 @@
       ],
       "reference": "219564",
       "carouselStill": "assets/carrellata/coricama.webp",
-      "case": "assets/cases/coricama-"
+      "case": "assets/precision/coricama-"
     },
     {
       "id": "mouth-mirror",
@@ -133,7 +133,7 @@
           "part": "profile",
           "heading": "Angled head",
           "copy": "A slender neck sets the mirror at an angle to the handle.",
-          "still": "assets/viste/mouth-mirror/03.webp",
+          "still": "assets/viste/mouth-mirror/bed.webp",
           "camera": {
             "target": [
               0,
@@ -152,7 +152,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/mouth-mirror.webp",
-      "case": "assets/cases/mouth-mirror-"
+      "case": "assets/precision/mouth-mirror-"
     },
     {
       "id": "metz-scissors",
@@ -205,7 +205,7 @@
           "part": "profile",
           "heading": "Single pivot",
           "copy": "Long shanks meet at a single pivot just behind the blades.",
-          "still": "assets/viste/metz-scissors/03.webp",
+          "still": "assets/viste/metz-scissors/bed.webp",
           "camera": {
             "target": [
               0,
@@ -224,7 +224,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/metz-scissors.webp",
-      "case": "assets/cases/metz-scissors-"
+      "case": "assets/precision/metz-scissors-"
     },
     {
       "id": "sickle-probe",
@@ -277,7 +277,7 @@
           "part": "profile",
           "heading": "Single working end",
           "copy": "The hook stands out against a long, straight barrel.",
-          "still": "assets/viste/sickle-probe/03.webp",
+          "still": "assets/viste/sickle-probe/bed.webp",
           "camera": {
             "target": [
               0,
@@ -296,7 +296,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/sickle-probe.webp",
-      "case": "assets/cases/sickle-probe-"
+      "case": "assets/precision/sickle-probe-"
     },
     {
       "id": "dental-tweezers",
@@ -349,7 +349,7 @@
           "part": "profile",
           "heading": "Tapered arms",
           "copy": "The arms taper from a shared heel to a pair of angled tips.",
-          "still": "assets/viste/dental-tweezers/03.webp",
+          "still": "assets/viste/dental-tweezers/bed.webp",
           "camera": {
             "target": [
               0,
@@ -368,7 +368,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/dental-tweezers.webp",
-      "case": "assets/cases/dental-tweezers-"
+      "case": "assets/precision/dental-tweezers-"
     },
     {
       "id": "angled-probe",
@@ -421,7 +421,7 @@
           "part": "profile",
           "heading": "Wedge profile",
           "copy": "A round barrel tapers into a flat working face.",
-          "still": "assets/viste/angled-probe/03.webp",
+          "still": "assets/viste/angled-probe/bed.webp",
           "camera": {
             "target": [
               0,
@@ -440,7 +440,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/angled-probe.webp",
-      "case": "assets/cases/angled-probe-"
+      "case": "assets/precision/angled-probe-"
     },
     {
       "id": "curved-probe",
@@ -493,7 +493,7 @@
           "part": "profile",
           "heading": "Double bend",
           "copy": "Two bends bring the fine point just off the axis of the handle.",
-          "still": "assets/viste/curved-probe/03.webp",
+          "still": "assets/viste/curved-probe/bed.webp",
           "camera": {
             "target": [
               0,
@@ -512,7 +512,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/curved-probe.webp",
-      "case": "assets/cases/curved-probe-"
+      "case": "assets/precision/curved-probe-"
     },
     {
       "id": "scaler-13-14",
@@ -565,7 +565,7 @@
           "part": "profile",
           "heading": "Paired ends",
           "copy": "The 13 and 14 ends curve in opposite directions.",
-          "still": "assets/viste/scaler-13-14/03.webp",
+          "still": "assets/viste/scaler-13-14/bed.webp",
           "camera": {
             "target": [
               0,
@@ -584,7 +584,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/scaler-13-14.webp",
-      "case": "assets/cases/scaler-13-14-"
+      "case": "assets/precision/scaler-13-14-"
     },
     {
       "id": "composite-scalpel",
@@ -637,7 +637,7 @@
           "part": "profile",
           "heading": "Narrow neck",
           "copy": "A narrow neck connects the broad handle to a delicate working end.",
-          "still": "assets/viste/composite-scalpel/03.webp",
+          "still": "assets/viste/composite-scalpel/bed.webp",
           "camera": {
             "target": [
               0,
@@ -656,7 +656,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/composite-scalpel.webp",
-      "case": "assets/cases/composite-scalpel-"
+      "case": "assets/precision/composite-scalpel-"
     },
     {
       "id": "scalpel",
@@ -709,7 +709,7 @@
           "part": "profile",
           "heading": "Straight handle",
           "copy": "The handle and blade share a single, straight axis.",
-          "still": "assets/viste/scalpel/03.webp",
+          "still": "assets/viste/scalpel/bed.webp",
           "camera": {
             "target": [
               0,
@@ -728,7 +728,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/scalpel.webp",
-      "case": "assets/cases/scalpel-"
+      "case": "assets/precision/scalpel-"
     },
     {
       "id": "dissecting-scalpel",
@@ -781,7 +781,7 @@
           "part": "profile",
           "heading": "Slender profile",
           "copy": "A slender shaft links the flared heel to a long, tapered blade.",
-          "still": "assets/viste/dissecting-scalpel/03.webp",
+          "still": "assets/viste/dissecting-scalpel/bed.webp",
           "camera": {
             "target": [
               0,
@@ -800,7 +800,7 @@
         }
       ],
       "carouselStill": "assets/carrellata/dissecting-scalpel.webp",
-      "case": "assets/cases/dissecting-scalpel-"
+      "case": "assets/precision/dissecting-scalpel-"
     }
   ]
 }

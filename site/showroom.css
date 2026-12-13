@@ -125,8 +125,8 @@ body[data-mode=carousel]:not(.gl) #edges:after{content:"";position:absolute;inse
 #chapters button{flex:1;font-size:clamp(15px,1.13vw,20px);font-weight:430;letter-spacing:-.025em;color:#d9dcde}
 #chapters button[aria-current=step]{color:var(--blue);font-weight:490}
 @media(hover:hover) and (pointer:fine){#chapters button:not([aria-current=step]):hover{color:white}}
-#ui-product:is([data-layout=centre],[data-layout=below]) #text{text-align:center}
-#ui-product:is([data-layout=centre],[data-layout=below]) #chapters{left:50%;translate:-50% 0}
+#ui-product[data-layout=centre] #text{text-align:center}
+#ui-product[data-layout=centre] #chapters{left:50%;translate:-50% 0}
 #ui-product[data-layout=centre] #d-head{font-weight:370;font-size:clamp(33px,min(4vw,6.1vh),75px)}
 #ui-product[data-layout=centre] #d-name{margin:0 0 3px}
 #ui-product[data-layout=centre] #d-copy{max-width:50ch;margin:1vh auto 0;text-wrap:balance}
@@ -149,7 +149,7 @@ body.keyboard .tiny:focus-visible{outline-offset:-3px}
 #gl,.fb{pointer-events:none}
 .fb{background:transparent}
 body[data-mode=carousel] .fb,.fb-screen{background:radial-gradient(ellipse at 38% 30%,#42454b,#1d2025 50%,#090a0d 92%)}
-body[data-mode=product] .fb{background:radial-gradient(ellipse at 68% 42%,#242c32,#13171b 48%,#0b0e11)}
+body[data-mode=product] .fb{background:radial-gradient(ellipse at 50% 50%,#242c32,#13171b 48%,#0b0e11)}
 body[data-mode=product]:has(.profile) .fb{background:radial-gradient(ellipse 65% 34% at 50% 46%,#3b4149,#1d2228 54%,#0c0f13)}
 .fb-hero{transform-origin:0 0;overflow:visible}
 .fb-ws,.fb-screen,.fb-item,.fb-picture{position:absolute;display:block}
@@ -177,19 +177,19 @@ body[data-mode=hero] .fb-screen{background:radial-gradient(ellipse at 38% 30%,#2
 .fb-clear{mask-image:linear-gradient(90deg,transparent 0%,#0004 8%,#000c 17%,#000 26% 74%,#000c 83%,#0004 92%,transparent)}
 .fb-softrow{mask-image:linear-gradient(90deg,#000 0%,#000b 8%,#0003 17%,transparent 26% 74%,#0003 83%,#000b 92%,#000)}
 .fb-softrow .fb-item{filter:blur(clamp(6px,1vw,17px))}
-.fb-plate{--blend:var(--image-bottom,var(--fade-bottom));--near:calc(var(--fade-bottom) - .25 * var(--fade-size));--far:calc(var(--blend) + var(--fade-size))}
+/* The top and bottom fade are strictly inside the measured product zone. */
+.fb-plate:not(.whole){
+  mask-image:linear-gradient(to bottom,transparent var(--scene-top),#000 calc(var(--scene-top) + var(--scene-fade)),#000 calc(100% - var(--scene-bottom) - var(--scene-fade)), transparent calc(100% - var(--scene-bottom)));
+}
 .fb-detail-focus:not(.whole){
-  mask-image:linear-gradient(to top,transparent var(--blend),#0007 calc(var(--blend) + .5 * var(--fade-size)),black var(--far))
+  mask-image:linear-gradient(to bottom,transparent var(--scene-top),#000 calc(var(--scene-top) + var(--scene-fade)),#000 calc(100% - var(--scene-bottom) - var(--scene-fade)),transparent calc(100% - var(--scene-bottom)))
 }
 .fb-boundary{
-  mask-image:linear-gradient(to top,black var(--blend),#0008 calc(var(--blend) + .5 * var(--fade-size)),transparent var(--far))
+  mask-image:linear-gradient(to bottom,black var(--scene-top),transparent calc(var(--scene-top) + var(--scene-fade)),transparent calc(100% - var(--scene-bottom) - var(--scene-fade)),black calc(100% - var(--scene-bottom)))
 }
 .fb-boundary .fb-picture{filter:none}
-.fb-boundary .fb-window{filter:blur(clamp(8px,1.65vh,20px))}
-body[data-mode=product] .fb-plate:not(.whole):after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(to top,#101010 var(--near),#101010e8 var(--fade-bottom),#10101070 calc(var(--fade-bottom) + var(--fade-size)*.42),transparent calc(var(--fade-bottom) + var(--fade-size)))
-}
+.fb-boundary .fb-window{filter:blur(clamp(7px,1.4vh,20px))}
+.fb-tray{position:absolute;display:block;pointer-events:none}
 /* 04 Taglio. The fixed origin is the physical pointer. Both pointer
    silhouettes meet at (13,10) in the 64-unit artwork, gestures at (32,32). */
 #cursor{position:fixed;inset:0 auto auto 0;width:0;height:0;pointer-events:none;z-index:140;visibility:hidden}
@@ -355,23 +355,10 @@ body.opening #ui-hero{pointer-events:none}
  #finishes button:hover{background-color:#23282f;transform:translateY(-1px)}
  #finishes button:not([aria-pressed=true]):hover{color:#fff}
 }
-#ui-product:is([data-layout=centre],[data-layout=below]) #finishes{margin-inline:auto}
+#ui-product[data-layout=centre] #finishes{margin-inline:auto}
 
 #ui-product[data-layout=centre] #finishes{margin-top:clamp(10px,1.65vh,20px)}
-#presentation-case{
-  position:absolute;display:block;height:auto;left:var(--case-x);top:var(--case-y);
-  width:var(--case-width);opacity:0;transform-origin:50% 50%;
-  transform:translate(-50%,-48%) rotate(var(--case-tilt)) translateY(9%);
-  transition:opacity .21s,transform .46s var(--ease);pointer-events:none
-}
-#ui-product.profile:not(.changing) #presentation-case.loaded{
-  transform:translate(-50%,-48%) rotate(var(--case-tilt));opacity:1;
-  transition:opacity .45s .08s,transform .64s var(--ease)
-}
-#ui-product[data-layout=below] #finishes{margin-top:clamp(11px,1.8vh,22px)}
 #ui-product[data-layout=centre] #d-copy{font-size:clamp(15px,min(1.38vw,2.04vh),22px);margin-top:.65vh}
-#ui-product[data-layout=left] #finishes{max-width:100%}
-#ui-product[data-layout=left] #chapters{max-width:100%}
 #ui-product.profile #text{z-index:1}
 #ui-product .turn{z-index:2}
 @media(max-aspect-ratio:109/100){
@@ -397,32 +384,22 @@ body.opening #ui-hero{pointer-events:none}
  #finishes button{font-size:14px;min-height:39px;padding:0 3px;gap:5px}
  #finishes i{width:17px}
  .turn{height:36px;width:62px}
- #ui-product[data-layout=left]{--choice-w:min(296px,var(--copy-w))}
 }
 @media(max-width:665px) and (min-aspect-ratio:1/1){
  #finishes button{padding:0 2px;min-height:36px}
  #finishes i{width:16px}
 }
 @media(max-width:566px) and (min-aspect-ratio:1/1){
- #ui-product[data-layout=left] #finishes{width:100%;gap:4px}
- #ui-product[data-layout=left] #finishes button{flex:1;flex-direction:column;gap:3px;padding:4px 1px;min-height:44px}
- #ui-product[data-layout=left] #finishes i{width:15px}
  #back-btn span,#finish-btn span{display:none}
  #back-btn,#finish-btn{justify-content:center}
 }
-@media(min-width:741px) and (max-width:855px) and (min-height:601px){
- #ui-product[data-layout=left] #finishes button{padding-inline:3px;gap:4px}
-}
-@media(max-height:350px) and (min-aspect-ratio:1/1){
- #ui-product[data-layout=left] #d-head{font-size:21px}
- #ui-product[data-layout=left] #d-copy{margin-top:4px;line-height:1.26}
-}
+
+
 @media(max-height:390px) and (min-aspect-ratio:1/1){
  #finishes{margin-top:7px}
  #finishes button{min-height:35px}
 }
 @media(max-height:700px) and (max-aspect-ratio:1/1){
- #ui-product[data-layout=below] #finishes{margin-top:10px}
  #finishes button{min-height:40px}
  #d-copy{line-height:1.35}
 }
@@ -430,9 +407,7 @@ body.opening #ui-hero{pointer-events:none}
  #finishes button{padding-inline:1px}
  #finishes i{width:16px}
 }
-@media(prefers-reduced-motion:reduce){
- #ui-product.profile #presentation-case.loaded{transition:none!important}
-}
+
 /* CSS fallback only. The WebGL version shades the edges and dithers
    in linear/HDR postprocessing before the final framebuffer write. */
 body:not(.gl):not([data-mode=hero]) #edges{
@@ -454,3 +429,44 @@ body:not(.gl):not([data-mode=hero]) #edges:before{
 @media(prefers-reduced-motion:reduce){
   #view-btn img,#enter-btn img{opacity:1}
 }
+
+/* Precision · all three chapters use the same compact centred header. */
+body[data-mode=product]{--top:max(env(safe-area-inset-top),clamp(12px,2.1vh,34px));--pad:clamp(16px,2.5vw,72px)}
+body[data-mode=product] #logo .emblem{width:clamp(25px,min(3.1vw,4.32vh),49px)}
+body[data-mode=product] #logo{min-height:40px}
+#ui-product[data-layout=centre]{--choice-w:min(var(--copy-w),clamp(297px,min(21vw,39vh),408px));--choice-gap:clamp(6px,.52vw,13px)}
+#ui-product[data-layout=centre] #text{text-align:center}
+#ui-product[data-layout=centre] #d-head{font-size:clamp(28px,min(4.2vw,5.48vh),72px);line-height:1.13;font-weight:370;letter-spacing:-.052em}
+#ui-product[data-layout=centre] #d-name{font-size:clamp(14px,min(1.48vw,1.98vh),21px);line-height:1.38;margin-bottom:clamp(2px,.4vh,6px)}
+#ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,min(1.4vw,1.88vh),20px);line-height:1.36;max-width:62ch;margin:.72vh auto 0}
+#ui-product[data-layout=centre] #finishes{margin:clamp(9px,1.47vh,20px) auto 0}
+#ui-product #finishes button{font-size:clamp(13px,min(1.1vw,1.6vh),16px);min-height:clamp(39px,4.8vh,54px);gap:clamp(5px,.46vw,11px);border-radius:clamp(9px,.62vw,13px)}
+#ui-product #finishes i{width:clamp(17px,2.53vh,27px)}
+#ui-product #chapters button{font-size:clamp(14px,min(1.36vw,1.82vh),19px);min-height:0}
+#ui-product :is(#back-btn,#finish-btn){font-size:clamp(13px,min(1.28vw,1.85vh),19px)}
+#ui-product .turn{height:min(44px,5vh);min-height:0}
+#ui-product .turn img{width:clamp(26px,4.1vh,42px)}
+#ui-product #rail{left:50%;right:auto;translate:-50% 0;width:min(96vw,var(--rail-width))}
+@media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:540px){
+  #ui-product[data-layout=centre]{--choice-w:min(350px,var(--copy-w))}
+  #ui-product[data-layout=centre] #d-head{font-size:clamp(22px,min(6.78vw,5.05vh),46px)}
+  #ui-product[data-layout=centre] #d-name{font-size:clamp(14px,3.55vw,19px)}
+  #ui-product[data-layout=centre] #d-copy{font-size:clamp(14px,3.73vw,18px);max-width:38ch;text-wrap:balance}
+  #ui-product #finishes button{font-size:clamp(13px,3.48vw,15px);min-height:42px}
+  #ui-product #finishes i{width:clamp(15px,4.9vw,22px)}
+  #ui-product .turn{height:39px}
+}
+@media(max-height:600px) and (min-aspect-ratio:1/1){
+  body[data-mode=product]{--top:max(5px,env(safe-area-inset-top))}
+  body[data-mode=product] #logo{min-height:34px;margin-top:-5px;padding:4px 8px}
+  body[data-mode=product] #logo .emblem{width:clamp(20px,5.4vh,26px)}
+  #ui-product[data-layout=centre] #d-head{font-size:clamp(19px,5.1vh,30px)}
+  #ui-product[data-layout=centre] #d-name{font-size:clamp(12px,2.9vh,14px);line-height:1.1;margin-bottom:2px}
+  #ui-product[data-layout=centre] #d-copy{font-size:clamp(12px,3.05vh,15px);margin-top:3px;line-height:1.25}
+  #ui-product[data-layout=centre] #finishes{margin-top:clamp(4px,1.5vh,9px)}
+  #ui-product #finishes button{min-height:clamp(29px,7.8vh,37px);font-size:12px}
+  #ui-product #chapters button{font-size:13px}
+  #ui-product .turn{height:26px}
+  #ui-product .turn img{width:25px}
+}
+

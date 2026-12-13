@@ -1,4 +1,4 @@
-# Memento Dental — Showroom V13
+# Memento Dental — Showroom V14 · Precision
 
 Esperienza in inglese con 11 strumenti, 33 viste e una postazione animata. Il catalogo è dimostrativo. I testi descrivono i modelli forniti e non costituiscono indicazioni cliniche, istruzioni d’uso o certificazioni.
 
@@ -14,7 +14,11 @@ I comandi **Silver**, **Black** ed **Elite** sono disponibili in tutte le viste.
 - **Black** ha un rivestimento antracite e l’incisione chiara. I riflessi radenti disegnano i bordi.
 - **Elite** alterna oro champagne e argento. Le zone dorate sommano metà della lunghezza lungo l’asse di ciascun modello. Lo specchio mantiene il vetro riflettente.
 
-In **Profile** ogni strumento ha un cofanetto slim chiuso, con nome, marchio e finitura abbinata. La custodia è un render trasparente fisso mentre lo strumento resta ruotabile. La dimensione e l’inclinazione della coppia dipendono dal formato dello schermo e dall’ingombro dello strumento.
+## Precision
+
+In **Profile** il vassoio medicale in acciaio accoglie due cofanetti paralleli su un telo grigio con il marchio Giunto. Il primo è aperto e contiene il modello nella sua sede sagomata. Sul secondo appaiono nome, marchio e finitura. Le ombre di contatto restano all’interno del vassoio. Gli undici inserti seguono il profilo dei rispettivi modelli. Le custodie usano sei larghezze e diverse altezze per accogliere, fra gli altri, lo specchio e le forbici.
+
+Il giro dura 35 secondi a regime. La camera regola gradualmente distanza e inclinazione secondo l’angolo, l’ingombro dell’astuccio e lo spazio fra i testi e la navigazione. Con WebGL 2 lo strumento mantiene il modello tridimensionale, le incisioni e il materiale delle altre viste. Senza WebGL il browser proietta vassoio, cofanetti e coperchio con una proiezione ortografica e applica una vista prerenderizzata dello strumento alla sede. Anche questa versione consente il trascinamento.
 
 ## Cursore e chevron · 04 Taglio
 
@@ -43,7 +47,8 @@ Nella carrellata il nome e il chevron sono allineati al centro sotto gli strumen
 - Due frasi introducono la collezione e il progetto di Memento Studio. Si formano le due metà di Giunto e poi, una alla volta, le tredici lettere originali. Nel frattempo il browser prepara la scena. La firma lascia spazio alla postazione anche mentre il browser sta ancora caricando gli strumenti. L’apertura prosegue automaticamente. Dalla postazione si può toccare il marchio per rivederla.
 - La poltrona si solleva e il braccio accompagna il display. Lo scorrimento controlla il passaggio attraverso il vetro in entrambe le direzioni. **Explore instruments** completa il movimento in un unico gesto.
 - Trascina la carrellata o usa i tasti ← e →. Seleziona direttamente uno strumento, anche laterale, per aprirlo. Per aprire quello in primo piano puoi anche scorrere in basso, premere ↓ o usare il chevron sotto il nome.
-- Ogni scheda mostra prima l’estremità di lavoro, poi la presa e infine il profilo completo. Le etichette cambiano a seconda dello strumento. Nel profilo, trascina in orizzontale per ruotare lo strumento. Il pulsante con le due frecce lo fa ruotare di 90°.
+- Ogni scheda mostra prima l’estremità di lavoro, poi la presa e infine il profilo completo. Le etichette dipendono dallo strumento.
+- In **Profile** fai clic o tocca il vassoio per mettere in pausa o riprendere la rotazione. Puoi usare la barra spaziatrice quando i pulsanti non hanno il fuoco. Trascina orizzontalmente per cambiare angolo. Il pulsante con le due frecce ruota di 90°. Con la preferenza di sistema per il movimento ridotto la rotazione è solo manuale.
 - La carrellata in basso consente di cambiare strumento mantenendo la vista. Selezionare di nuovo la miniatura attiva lascia invariata la scheda. Usa **Instruments** o **Esc** per tornare alla collezione sullo stesso strumento.
 - Oltre il profilo, lo scorrimento o **Next instrument** riapre la collezione sullo strumento successivo. Dopo l’undicesimo si riparte dal primo. Il marchio in alto riporta alla postazione.
 
@@ -88,7 +93,11 @@ Il file `site/assets/catalogo.json` contiene nomi, testi, viste, percorsi e coor
 | `src/motion.js` | Fase del loop, velocità, inerzia e ritorno alla carrellata |
 | `src/layout.js` | Inquadrature, rotazioni e spazio per i testi |
 | `src/finishes.js` | Finiture, quote delle fasce dorate e varianti delle immagini |
-| `site/assets/cases/` | Cofanetti WebP per strumento e finitura |
+| `src/precision.js` | Dimensioni, camera e durata del giro |
+| `src/inserts.js` | Sagome ricavate dai modelli e normalizzate in decimillesimi di unità |
+| `src/precision-gl.js` | Geometria 3D del vassoio, cerniere, custodie e relativi materiali |
+| `src/precision-cpu.js` | Proiezione e rotazione della composizione senza WebGL |
+| `site/assets/precision/` | 33 coperchi, sei teli e sei rivestimenti interni |
 | `src/gl.js` | Three.js, animazione articolata, luce radente, materiali e display |
 | `src/silk.js`, `src/post.js` | Sfondo, profondità di campo, antialiasing sui bordi, diffusione e dithering |
 | `src/dom.js`, `src/intro-frames.json` | Apertura prerenderizzata e allineamento al monitor fotogramma per fotogramma |
@@ -98,7 +107,7 @@ Il percorso `#instruments` apre la carrellata. Ogni ID del catalogo genera un co
 
 ## Resa e prestazioni
 
-La palette comprende grafite `#101010`, bianco `#F5F5F7` e ciano `#00D1FF`. La colonna dei testi usa fino all’80% dello schermo su telefono, 70% su tablet e 60% su desktop, con un limite di 1440 px e un adattamento dedicato ai telefoni orizzontali. Sul desktop il testo occupa la metà sinistra di questa colonna nelle due macro. Nel profilo è centrato sopra lo strumento. In verticale è centrato sotto il prodotto.
+La palette comprende grafite `#101010`, bianco `#F5F5F7` e ciano `#00D1FF`. In tutte le viste il nome, il titolo, il testo e le finiture formano una colonna centrata sopra il prodotto. L’altezza effettiva di questo gruppo e lo spazio delle miniature determinano la zona disponibile per il 3D. La misura si aggiorna al caricamento del carattere, al cambio di testo e al ridimensionamento. Il formato orizzontale basso ha controlli e spaziature dedicati.
 
 Il testo e la firma occupano i primi 3,47 secondi. Il movimento della postazione completa un’apertura di circa 6 secondi in condizioni fluide. Se il primo fotogramma, la copertina e il 3D sono tutti in ritardo, la firma attende fino a 0,62 secondi aggiuntivi del suo orologio. I tempi effettivi dipendono da rete, browser e dispositivo. La sequenza si ferma nelle schede nascoste. I collegamenti diretti e la preferenza di sistema per il movimento ridotto portano subito alla vista richiesta.
 
@@ -116,11 +125,13 @@ Le due versioni usano la medesima geometria per ogni strumento e un materiale co
 
 La copertina e le immagini degli strumenti sul monitor hanno precedenza. Le finiture alternative, le viste delle schede, le custodie e le rotazioni entrano in gioco quando servono. La modalità fotografica può anticipare la prima macro dello strumento in primo piano e la vista successiva nella scheda. Entrambi i percorsi possono preparare il cofanetto dalla seconda vista. Con il risparmio dati si disattiva questo anticipo.
 
-Le due sequenze H.264 in `site/assets/img/` contengono 104 fotogrammi a 30 fps. Ogni fotogramma affianca colore e trasparenza, con 960 × 720 px per canale in `opening.mp4` e 672 × 504 px in `opening-small.mp4`. Il browser seleziona un solo filmato e lo ricompone sul fondale. Il monitor rimane interattivo. Le due copertine sono da 1344 × 1008 px. Se cambi il percorso di camera, la geometria o il movimento della postazione, rigenera anche i filmati, le copertine e le proiezioni in `src/intro-frames.json`. Per ogni fotogramma, `frames` contiene centro, larghezza, altezza e inclinazione dello schermo, `quad` i quattro angoli in senso orario a partire da quello superiore sinistro e `lights` la posizione e l’intensità della lampada. Aggiorna il parametro di versione dei file di apertura in `src/dom.js` e `src/showroom.css` insieme alle proiezioni. Le macro sono da 1440 × 900 px, i profili da 2048 × 512 px. Le immagini nelle cartelle `orbit/` di ciascuna serie contengono 32 fotogrammi da 1024 × 256 px disposti in quattro colonne e otto righe.
+Le due sequenze H.264 in `site/assets/img/` contengono 104 fotogrammi a 30 fps. Ogni fotogramma affianca colore e trasparenza, con 960 × 720 px per canale in `opening.mp4` e 672 × 504 px in `opening-small.mp4`. Il browser seleziona un solo filmato e lo ricompone sul fondale. Il monitor rimane interattivo. Le due copertine sono da 1344 × 1008 px. Se cambi il percorso di camera, la geometria o il movimento della postazione, rigenera anche i filmati, le copertine e le proiezioni in `src/intro-frames.json`. Per ogni fotogramma, `frames` contiene centro, larghezza, altezza e inclinazione dello schermo, `quad` i quattro angoli in senso orario a partire da quello superiore sinistro e `lights` la posizione e l’intensità della lampada. Aggiorna il parametro di versione dei file di apertura in `src/dom.js` e `src/showroom.css` insieme alle proiezioni. Le macro sono da 1440 × 900 px, i profili da 2048 × 512 px. In `viste/` ogni file `bed.webp` mostra il rispettivo strumento nella posizione di riposo. Il browser senza WebGL ruota la composizione direttamente. Se modifichi un modello, aggiorna anche la sagoma proiettata nel piano del cofanetto dopo la rotazione locale, le dimensioni in `kit()` e le viste prerenderizzate nelle tre finiture.
 
 Il progetto conserva il marchio Memento Dental, le incisioni sui modelli e gli adattamenti delle animazioni React Bits. Le licenze di Three.js, Meshoptimizer e Inter sono in `site/assets/brand/`.
 
 
 ## Controlli
+
+I controlli su Precision verificano l’integrità delle geometrie, le 33 varianti, le undici sagome, il tempo di rotazione e la gestione della pausa. A intervalli di 4° campionano i vertici delle custodie e del vassoio su undici formati, con proiezione prospettica e ortografica, per verificare le distanze dai comandi.
 
 Il file `tests/arrival.test.mjs` controlla la durata della ripresa, la posa di arrivo, il peso dei filmati e l’allineamento del monitor in 104 fotogrammi su dieci formati. Il comando `npm test` controlla anche i dati decodificati dei modelli, gli hash dei contenuti originali, i limiti di peso e la sequenza di caricamento. Se sostituisci un modello o l’ambiente HDR, aggiorna i riferimenti in `tests/asset-hashes.json` dopo avere validato i nuovi file. L’hash SHA-256 di ciascun GLB si calcola concatenando i dati decodificati delle buffer view in ordine, comprese le texture desktop. Il riferimento HDR è l’hash del file RGBE originale.

@@ -1,8 +1,8 @@
+import {kit} from './precision.js';
 import {caseFile,editionFile} from './finishes.js';
 
-// Nothing in this queue is needed to show the chair. In the still renderer
-// we anticipate the next photograph, then the case for the current edition.
-// The turntable atlas is opened only by the profile itself.
+// Prepare only the selected case, fabric and inside of the lid as Grip
+// comes into focus. None of these surfaces belongs to the opening path.
 export function artworkFor(item,edition,chapter,raster){
   const paths=[];
   if(chapter===-1){
@@ -13,7 +13,10 @@ export function artworkFor(item,edition,chapter,raster){
     paths.push(editionFile(item.sections[chapter].still,edition));
     if(chapter<2)paths.push(editionFile(item.sections[chapter+1].still,edition));
   }
-  if(chapter>=1)paths.push(caseFile(item,edition));
+  if(chapter>=1){
+    const p=kit(item.id);
+    paths.push(caseFile(item,edition),p.linen,p.lining);
+  }
   return paths;
 }
 function cacheImage(path){

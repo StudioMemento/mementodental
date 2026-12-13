@@ -1,3 +1,4 @@
+import {createPrecision} from './precision-gl.js';
 import {arrival, endTime, frameScale, gate} from './arrival.js';
 import {prepareModels,variant,nextPaint,chair as chairAsset,studio as studioAsset} from './pack.js';
 import {inlays,dualEnd,surfaceGLSL,gripSpan} from './finishes.js';
@@ -205,7 +206,7 @@ async function makeLoaders(compact,pack) {
 }
 
 // ------------------------------------------------------------------ view
-export async function createGLView({ canvas, context, catalog, reduced, initial=0,pack,compact=matchMedia('(pointer: coarse)').matches, onInstrumentReady, onError }) {
+export async function createGLView({ canvas, context, catalog, reduced, initial=0,pack,compact=matchMedia('(pointer: coarse)').matches, onInstrumentReady, onError, invalidate }) {
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL2 unavailable');
   
@@ -622,52 +623,40 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
   });
   const atPivot=(pose,pivot)=>pivot.clone().multiplyScalar(pose.scale).applyQuaternion(pose.quat).add(pose.pos);
 
+  let kitView=null;
   function sectionPose(it,k){
+    if(k===2&&it.bounds){
+      if(!kitView)kitView=createPrecision(carScene,compact,invalidate);
+      return kitView.fit(it,it.caseEdition||0,frame,it.trayAngle||0,Hw/vh);
+    }
     const key=it.i+':'+k;
     if(layoutCache.has(key)) return layoutCache.get(key);
     if(!it.bounds) return carPose(it,carouselSlot(0,aspect,0,0,vh));
-    const r=frame.subject, mobileFrame=frame.portrait, profile=k===2, grip=k===1;
+    const r=frame.subject, mobileFrame=frame.portrait, grip=k===1;
     const cam=it.ins.sections[k].camera;
-    const heel=grip&&it.ins.id==='dissecting-scalpel';
+    
     const mirror=it.ins.id==='mouth-mirror',rings=it.ins.id==='metz-scissors';
-    const pivot=profile?it.bounds.centre.clone():v3().fromArray(cam.target);
+    const pivot=v3().fromArray(cam.target);
     if(grip)pivot.x=it.mats.find(m=>m.userData.studioRegistration)?.userData.studioRegistration[0]??pivot.x;
-    // Keep the stamped face readable from left to right. A steeper
-    // diagonal on narrower displays clears the adjacent text column.
-    const facetGrip=grip&&it.mats.some(m=>m.userData.md.kind==='satin');
-    const gripAngle=facetGrip?(mobileFrame?30:clamp(39+(1.65-aspect)*13,36,49)):(mobileFrame?31:34);
-    const angle=profile?-(frame.pair?.angle||0):
-      grip?gripAngle:mobileFrame?-26:-34;
+    const angle=grip?(mobileFrame?28:15):mobileFrame?-25:-17;
     const quat=catalogRot({...cam,rollDegrees:-angle}).invert();
-    if(profile&&mirror)quat.multiply(_q.setFromAxisAngle(_v.set(1,0,0),1.19));
     let scale,anchor;
     const unit=Hw/vh;
-    const cx=profile&&frame.pair?frame.pair.toolX:r.x+r.w*(mobileFrame||profile?.5:grip?.50:mirror?.401:.49);
-    const cy=profile&&frame.pair?frame.pair.toolY:r.y+r.h*(mobileFrame||profile?.5:grip?.5:mirror?.425:.47);
-    const c=toWorld(cx,cy);
-    if(profile){
-      // A cylinder bounds every angle of a full turn, including scissor rings.
-      const size=it.bounds.box.getSize(v3());
-      const diameter=Math.hypot(size.y,size.z);
-      const sn=Math.abs(Math.sin(angle*Math.PI/180)),cs=Math.abs(Math.cos(angle*Math.PI/180));
-      scale=unit*Math.min(r.w/(size.x*cs+diameter*sn),r.h/(size.x*sn+diameter*cs))*.972;
-      scale/=1+scale*diameter*.39/CAR.D;
-      if(frame.pair)scale=unit*frame.pair.length/size.x;
-      anchor=c.clone();
-    }else if(grip){
+    const c=toWorld(r.x+r.w*.5,r.y+r.h*.5);
+    if(grip){
       // Each handle has a different diameter. Frame its identifiable finish
       // or mechanism, retaining the collar of the mirror and both finger rings.
       const span=gripSpan[it.ins.id];
-      scale=unit*Math.min(r.w*1.09,r.h*(mobileFrame?1.67:1.42))/span;
+      scale=unit*Math.min(r.w*.91,r.h*(mobileFrame?1.35:1.63))/span;
       scale/=1+scale*(rings?.082:.045)/CAR.D;
       anchor=c.clone();
     }else{
-      const width=cam.width*(mirror?.72:mobileFrame?.96:.92);
+      const width=cam.width*(mirror?.81:mobileFrame?1.05:1.02);
       scale=unit*Math.min(r.w/width,r.h/(width*(mirror?.84:.68)));
       scale/=1+scale*(mirror?.065:.041)/CAR.D;
       // Anchor by the working point rather than the centre of the entire shaft.
       anchor=c.clone();
-      if(!mirror)anchor.x-=r.w*unit*.112;
+      if(!mirror)anchor.x-=Math.min(r.h*1.48,r.w)*unit*.158;
     }
     const pose={...fromAnchor(anchor,pivot,scale,quat),pivot,c};
     layoutCache.set(key,pose);
@@ -801,6 +790,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
   function placeItems(S,dt){
     const motion=reduced?0:1;
     const pres=presenceOf(S),tr=S.tr;
+    if(kitView)kitView.group.visible=false;
     const m=carouselMetrics(aspect,vh);
     for(const it of items){
       const rel=wrapRel(it.i-S.row,N);
@@ -818,7 +808,17 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
           if(selected&&tr.to.kind==='sec') startSweep(tr.to.k===1?-.61:.55,1.67);
         }
         const detail=tr.to.kind==='sec';
-        const to=detail?sectionPose(it,tr.to.k):carPose(it,slot);
+        const presenting=selected&&detail&&tr.to.k===2;
+        if(presenting){it.trayAngle=S.spin;it.caseEdition=S.finishes?.[it.i]||0;}
+        const to=detail&&!swapping?sectionPose(it,tr.to.k):carPose(it,slot);
+        if(presenting&&kitView){
+          kitView.group.visible=true;
+          // The object seats itself in its recess as the tray comes into view.
+          const ramp=smoothstep(tr.switching?.54:.38,.93,tr.t);
+          kitView.group.material.uniforms.reveal.value=ramp;
+          kitView.group.visible=ramp>0;
+          kitView.group.position.y-=(1-ramp)*.064*Hw;
+        }
         // Objects enter and leave along their own track. Preserve a point on
         // the real mesh as the pivot through every camera and scale change.
         if(swapping){
@@ -833,16 +833,10 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
           pose=mixPose(it,source,to,ease(t),detail?.036:.024);
           it.root.visible=!tr.switching||t>.045;
           setFade(it.mats,tr.switching?.64*(1-smoothstep(0,.44,t)):0);
-          if(detail&&tr.t>=1&&!reduced){
+          if(detail&&!presenting&&tr.t>=1&&!reduced){
             it.dwell=(it.dwellKey===tr.id?it.dwell:0)+dt;it.dwellKey=tr.id;
-            const size=1+(tr.to.k===2?.009:.027)*(1-Math.exp(-it.dwell/5));
+            const size=1+(.021)*(1-Math.exp(-it.dwell/5));
             pose.pos=to.c.clone().lerp(pose.pos,size);pose.scale*=size;
-          }
-          if(detail&&tr.to.k===2&&t>.91){
-            const angle=(S.spin+(reduced?0:.15*Math.sin((it.dwellKey===tr.id?it.dwell:0)*.62)))*smoothstep(.91,1,t);
-            const c=it.bounds.centre;
-            const q=pose.quat.clone().multiply(_q2.setFromAxisAngle(_v.set(1,0,0),angle));
-            pose={...fromAnchor(atPivot(pose,c),c,pose.scale,q),pivot:c};
           }
         }
         it.lastPivot=pose.pivot;
@@ -879,12 +873,15 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
       it.root.quaternion.copy(pose.quat);
       it.root.scale.setScalar(pose.scale);
       // lightmap only when the instrument is still in a detail pose
-      const still = selected && tr.t >= 1 && tr.to.kind === 'sec' && !(it.act && it.animClock >= 0) && Math.abs(S.spin || 0) < 0.003;
+      const still = selected && tr.t >= 1 && tr.to.kind === 'sec' && !(it.act && it.animClock >= 0) && tr.to.k!==2;
       if(reduced)it.lm=still?1:0;
       it.lm += ((still ? 1 : 0) - it.lm) * (1 - Math.exp(-dt / (still ? 0.3 : 0.06)));
       setLM(it.mats, it.lm);
       // scissors: open and close once when the blades come into view
       if (it.act) {
+        if(selected&&S.mode==='product'&&S.k===2&&it.animClock>=0){
+          it.animClock=-1;it.act.time=0;it.mixer.update(0);
+        }
         if (selected && tr.t >= 1 && tr.to.kind === 'sec' && tr.to.k === 0 && it.animKey !== tr.id && !reduced) { it.animKey = tr.id; it.animClock = 0; }
         if (it.animClock >= 0) {
           it.animClock += dt;
@@ -908,16 +905,12 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
         const sl = carouselSlot(rel,aspect,S.elapsed,motion,vh,S.mode==='hero'?S.p:1,it.i);
         if (!selected) { const m = carouselMetrics(aspect,vh); sl.x += Math.sign(rel || 1) * (1 - pres) * (m.halfW + m.spacing * 1.5); sl.y -= (1 - pres) * 0.06; }
         const profile=selected&&S.mode==='product'&&S.k===2;
-        const target = selected && S.mode === 'product' ? profile?.69*smoothstep(.64,1,tr.t):0 : 1;
+        const target = selected && S.mode === 'product' ? 0 : 1;
         if(reduced)it.shadowA=target;
         it.shadowA += (target - it.shadowA) * (1 - Math.exp(-dt / (target ? 0.35 : 0.12)));
         const z = -0.9, k = (CAR.D - z) / CAR.D;
-        if(profile){
-          const goal=sectionPose(it,2);
-          it.shadow.position.set(goal.c.x*k,(goal.c.y-.014*Hw)*k,z);
-          it.shadow.scale.setScalar(goal.scale*it.bounds.len*1.09*k);
-          it.shadow.rotation.z=THREE.MathUtils.degToRad(90-(frame.pair?.angle||0)-12);
-        }else{
+        if(profile)it.shadowA=0;
+        {
           it.shadow.position.set((sl.x-.021)*Hw*k,(sl.y-.069*sl.h)*Hw*k,z);
           it.shadow.scale.setScalar(sl.h*Hw*1.097*k);
           it.shadow.rotation.z=sl.roll-THREE.MathUtils.degToRad(12);
@@ -930,7 +923,7 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
 
   function render(S, dt, now, throttled=false) {
     if(!reduced) time+=dt;
-    const resting=(S.mode==='product'&&S.tr?.t>=1&&Math.abs(S.spin-S.spinTarget)<.003)||
+    const resting=(S.mode==='product'&&S.tr?.t>=1&&(S.k!==2||S.paused||reduced)&&Math.abs(S.spin-S.spinTarget)<.003)||
       (S.mode==='hero'&&heroAnim.done&&S.p===0&&!S.travel);
     if(!resting){restored=false;stableSeconds=0;}
     else stableSeconds+=Math.min(.1,dt);
@@ -976,8 +969,9 @@ export async function createGLView({ canvas, context, catalog, reduced, initial=
     const field=post.settings.uRow.value;
     const spread=S.mode==='carousel'?S.presence:S.mode==='hero'?smoothstep(.923,1,S.p):0;
     const join=S.mode==='product'&&S.k!==2?1-S.presence:0;
-    const feather=(frame.fadeSize||0)/vh;
-    post.settings.uSoft.value.set(spread,join,(frame.fadeBottom||0)/vh+feather,feather*1.25);
+    const feather=Math.min((frame.fadeSize||0)*1.32,frame.subject.h*.32)/vh;
+    post.settings.uTop.value.set(1-frame.subject.y/vh-feather,feather);
+    post.settings.uSoft.value.set(spread,join,(frame.fadeBottom||0)/vh+feather,feather);
     if(spread>0){
       const metrics=carouselMetrics(aspect,vh);
       // Interpolate the optical plane as well as the models. The focal

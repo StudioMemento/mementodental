@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync as file } from 'node:fs';
 import { advanceCollection, createState, focusRow, advanceDetail, updateMotion, transition, travel, fling, indexOfRow } from '../src/motion.js';
-import { carouselMetrics, oscillation, wrap, wrapRel, detailFrame, hitSlots, heroFrame, nearestSlot, carouselSlot, orbitFrame } from '../src/layout.js';
+import { carouselMetrics, oscillation, wrap, wrapRel, detailFrame, hitSlots, heroFrame, nearestSlot, carouselSlot } from '../src/layout.js';
 import {gunzipSync} from 'node:zlib';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {artworkFor,createPreloader} from '../src/preload.js';
@@ -105,12 +105,12 @@ test('A fast swipe remains bounded and the item near the seam is unique',()=>{
 });
 test('Small, landscape, tablet, desktop and ultrawide viewports',()=>{
  for(const [w,h] of [[320,568],[390,844],[430,932],[568,320],[667,375],[768,1024],[1024,768],[1363,936],[1920,1080],[3440,1440]]){
-   const f=detailFrame(w,h,0,w>h?175:210);
+   const f=detailFrame(w,h,0,h<=455?95:w>h?175:210);
    assert.ok(f.subject.h>80);assert.ok(f.text.y>0);
    assert.ok(f.subject.y+f.subject.h<=h-f.rail.h-f.rail.b);
    assert.ok(f.text.x+f.text.w<=w);
-   if(f.portrait)assert.ok(f.subject.y+f.subject.h<f.text.y);
-   else assert.ok(f.text.x+f.text.w<f.subject.x);
+   assert.ok(f.text.y+f.text.h<f.subject.y && f.subject.y+f.subject.h<f.tabY);
+   assert.ok(f.centred);
    const main=hitSlots(N,0,w/h,h,0,0).find(a=>a.i===0);
    assert.ok(Math.abs(main.x-w/2)<.01);assert.ok(main.top>0&&main.top+main.h<h);
    assert.ok(heroFrame(w,h).k>0);
@@ -172,8 +172,8 @@ test('The copy remains inside the centred column at all breakpoints',async()=>{
     const width=contentWidth(w,h),f=detailFrame(w,h,0,w<550?200:168);
     assert.ok(width<=1440&&width<=.87*w);
     assert.ok(f.text.x>=(w-width)/2-.001);
-    if(f.portrait)assert.ok(Math.abs(f.text.x*2+f.text.w-w)<.001);
-    else assert.ok(f.text.x+f.text.w<f.subject.x);
+    assert.ok(Math.abs(f.text.x*2+f.text.w-w)<.001);
+    assert.ok(f.text.y+f.text.h<f.subject.y);
   }
 });
 test('The row leans only as the viewer crosses the actual display',()=>{
@@ -208,12 +208,9 @@ test('A complete profile fits between the centred copy and the persistent rail',
     const bottom=h-f.rail.b-f.rail.h;
     assert.ok(f.tabY+f.tabs<bottom&&r.y+r.h<=bottom);
     assert.ok(r.x>=0&&r.x+r.w<=w&&r.h>=58);
-    if(f.centred){
-      assert.equal(k,2);
-      assert.ok(Math.abs(t.x+t.w/2-w/2)<.01&&Math.abs(r.x+r.w/2-w/2)<.01);
-      assert.ok(t.y+t.h<r.y&&r.y+r.h<f.tabY);
-    }else if(f.portrait)assert.ok(r.y+r.h<t.y&&t.y+t.h<f.tabY);
-    else assert.ok(t.x+t.w<r.x);
+    assert.equal(f.profile,k===2);assert.equal(f.name,'centre');assert.ok(f.centred);
+    assert.ok(Math.abs(t.x+t.w/2-w/2)<.01&&Math.abs(r.x+r.w/2-w/2)<.01);
+    assert.ok(t.y+t.h<r.y&&r.y+r.h<f.tabY);
   }
  }
 });
@@ -229,19 +226,22 @@ test('High-resolution stills have the intended aspect ratios and alpha channel',
  }
 });
 
-test('Offline rotation wraps both ways and loads a full 32-frame atlas per tool',()=>{
- for(const item of items){
-   const b=read('assets/orbit/'+item.id+'.webp');
-   assert.equal(b.toString('ascii',12,16),'VP8X');
-   assert.ok(b[20]&16);
-   assert.equal(1+b.readUIntLE(24,3),4096);
-   assert.equal(1+b.readUIntLE(27,3),2048);
- }
- for(let step=-96;step<96;step++){
-   const {n,x,y}=orbitFrame(Math.PI*step/16);
-   assert.equal(n,wrap(step,32));
-   assert.equal(n,y/256*4+x/1024);
-   assert.ok(x>=0&&x+1024<=4096&&y>=0&&y+256<=2048);
+test('A steady rotation takes 35 s and yields to pause, touch, reduced motion and other chapters',()=>{
+ assert.equal(lap,35);
+ for(const fps of [30,60,90]){
+   const s=createState(); transition(s,0,2,N,0,true);done(s);
+   for(let i=0;i<lap*fps;i++)advanceTray(s,2000+1000*i/fps,1/fps,false);
+   assert.ok(Math.abs(s.spin-2*Math.PI)<1e-8);
+   const still=s.spin;
+   advanceTray(s,40000,.2,true);advanceTray(s,40100,.3,false,true);
+   s.paused=true;advanceTray(s,41000,.4,false);
+   assert.equal(s.spin,still);
+   transition(s,1,2,N,42000,true);done(s,42000);
+   assert.ok(s.paused);assert.equal(s.spin,still);
+   s.spinTarget-=1.1;updateMotion(s,45000,.2,true);
+   assert.equal(s.spin,still-1.1);
+   transition(s,1,1,N,46000,true);done(s,46000);
+   advanceTray(s,49000,1,false);assert.equal(s.spin,0);assert.equal(s.paused,false);
  }
 });
 
@@ -321,8 +321,8 @@ test('The centred workstation clears the logo, action and carousel captions',()=
      assert.ok(centre+extent<=h-m.reserve+.006*h);
    }
    const d=detailFrame(w,h,0,131,0,0);
-   assert.ok(d.fadeSize>=44);
-   if(d.portrait)assert.ok(Math.abs(d.text.y+d.fadeBottom-h)<1e-8);
+   assert.ok(d.fadeSize>=36);
+   assert.ok(Math.abs(d.subject.y+d.subject.h+d.fadeBottom-h)<1e-8);
  }
 });
 test('Only the brand sign and the centred instrument action remain in the main row',()=>{
@@ -453,7 +453,10 @@ test('The three new pieces share their meshes across tiers within the compact tr
 });
 
 import { inlays, dualEnd, finishes, caseFile, editionFile, gripSpan } from '../src/finishes.js';
-import { pairFrame } from '../src/layout.js';
+import {kit,projection,projectPoint,lap} from '../src/precision.js';
+import {advanceTray} from '../src/motion.js';
+import {assembly} from '../src/precision-gl.js';
+import {inserts} from '../src/inserts.js';
 import { createHash } from 'node:crypto';
 
 test('All 11 engraved meshes register the Modulo 24 artwork in both model sizes',()=>{
@@ -483,7 +486,7 @@ test('Gold zones cover exactly half the axis, never overlapping one another',()=
  }
 });
 
-test('33 distinct cases, 99 stills, 66 row images and 33 turntables follow the selected edition',()=>{
+test('33 distinct cases, 99 stills, 66 row images and fitted liners follow the selected edition',()=>{
  assert.deepEqual(finishes,['silver','black','elite']);
  const cases=new Set();
  const html=read('index.html').toString('utf8');
@@ -491,32 +494,60 @@ test('33 distinct cases, 99 stills, 66 row images and 33 turntables follow the s
  assert.match(html,/id="presentation-case"/);
  for(const item of items)for(let i=0;i<3;i++){
    const path=caseFile(item,i);
-   assert.equal(path,'assets/cases/'+item.id+'-'+finishes[i]+'.webp');
+   assert.equal(path,'assets/precision/'+item.id+'-'+finishes[i]+'.webp');
    isWebp(path);const image=read(path);
    cases.add(createHash('sha256').update(image).digest('hex'));
-   assert.equal(1+image.readUIntLE(24,3),1800);
-   assert.equal(1+image.readUIntLE(27,3),360);
+   const p=kit(item.id), pos=image.indexOf(Buffer.from([0x9d,1,42]));
+   assert.ok(pos>=0);
+   assert.equal(image.readUInt16LE(pos+3)&16383,1800);
+   assert.equal(image.readUInt16LE(pos+5)&16383,Math.round(1800*p.b/p.L));
    for(const file of [item.carouselStill,item.carouselStill.replace('assets/','assets/mobile/'),...item.sections.map(s=>s.still)]){
      isWebp(editionFile(file,i));
      if(i!==0)assert.notDeepEqual(read(editionFile(file,i)),read(file));
    }
-   const orbit=read(editionFile('assets/orbit/'+item.id+'.webp',i));
-   assert.equal(orbit.readUIntLE(24,3)+1,4096);assert.equal(orbit.readUIntLE(27,3)+1,2048);
+   isWebp(p.linen);isWebp(p.lining);assert.ok(inserts[item.id].length>8);
  }
  assert.equal(cases.size,33);
 });
-test('Product, presentation case and spin handle fit above the text or the navigation',()=>{
- for(const [w,h,t,safe] of [[320,568,182,12],[390,715,177,20],[430,932,204,34],[568,320,154,0],
- [844,390,168,21],[768,1024,215,20],[910,710,193,0],[1280,640,164,0],[1363,936,185,0],[2560,1080,220,0]]){
-   const f=detailFrame(w,h,0,t,safe,2),r=f.subject;
-   for(const {id} of items){
-     const p=pairFrame(f,id);
-     assert.ok(p.width>0&&p.extent<=r.h+.001);
-     assert.ok(p.toolY<p.caseY&&p.caseY<p.turnY);
-     assert.ok(p.toolX>0&&p.toolX<w&&p.caseX>0&&p.caseX<w);
-     assert.ok(p.turnY<(f.centred?f.tabY:f.portrait?f.text.y:h-f.rail.h-f.rail.b));
-     assert.ok(p.length<p.width&&p.angle>=-28&&p.angle<=0);
+test('Every tool has its own moulded well and a valid indexed assembly',()=>{
+ const shapes=new Set();
+ for(const {id} of items){
+   const p=kit(id),path=inserts[id],mesh=assembly(p);
+   shapes.add(JSON.stringify(path));
+   for(const [x,y] of path){
+     assert.ok(Math.abs(x)/10000<p.L/2-.021 && Math.abs(y)/10000<p.b/2-.021,id);
    }
+   for(const attr of Object.values(mesh.attributes)){
+     assert.ok(attr.array.every(Number.isFinite));
+     assert.equal(attr.count,mesh.attributes.position.count);
+   }
+   assert.ok(mesh.index.array.every(v=>v>=0&&v<mesh.attributes.position.count));
+   assert.ok(mesh.index.count>9000&&mesh.index.count%3===0);
+   mesh.dispose();
+ }
+ assert.equal(shapes.size,items.length);
+});
+test('Both rendering paths leave text and controls clear through each full revolution',()=>{
+ const sizes=[[320,568,182,12],[390,715,177,20],[430,932,204,34],[568,320,94,0],
+   [844,390,110,21],[768,1024,215,20],[910,710,193,0],[1280,640,164,0],
+   [1363,936,185,0],[2048,784,160,0],[2560,1080,220,0]];
+ for(const {id} of items){
+   const p=kit(id),mesh=assembly(p),v=mesh.attributes.position;
+   for(const [w,h,t,safe] of sizes){
+     const f=detailFrame(w,h,0,t,safe,2),r=f.subject;
+     assert.ok(r.y>f.text.y+f.text.h && r.y+r.h<f.turnY && f.turnY<f.tabY);
+     for(const flat of [false,true])for(let a=0;a<360;a+=4){
+       const pose=projection(f,p,Math.PI*a/180,flat);
+       assert.ok(pose.unit>0);
+       for(let j=0;j<v.count;j+=41){
+         const [x,y]=projectPoint(f,pose,v.getX(j),v.getY(j),v.getZ(j));
+         if(!(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)){
+           assert.fail(JSON.stringify({id,w,h,flat,a,x,y,r}));
+         }
+       }
+     }
+   }
+   mesh.dispose();
  }
 });
 
@@ -657,12 +688,13 @@ test('The opening preserves the signature and keeps moving even on slow devices'
    assert.ok(seconds>=5.95&&seconds<(at===0?6.07:6.7));
  }
 });
-test('Only visible and upcoming views are predicted and the 3D path only needs the case',()=>{
+test('Only visible and upcoming views are predicted and the 3D path only needs the case surfaces',()=>{
  for(const item of items)for(let e=0;e<3;e++){
    const [tip,grip,profile]=item.sections.map(s=>editionFile(s.still,e)),box=caseFile(item,e);
-   const sets=[[tip],[tip,grip],[grip,profile,box],[profile,box]];
+   const extra=[box,kit(item.id).linen,kit(item.id).lining];
+   const sets=[[tip],[tip,grip],[grip,profile,...extra],[profile,...extra]];
    for(let k=-1;k<=2;k++){
-     assert.deepEqual(artworkFor(item,e,k,false),k>=1?[box]:[]);
+     assert.deepEqual(artworkFor(item,e,k,false),k>=1?extra:[]);
      const paths=artworkFor(item,e,k,true);
      assert.deepEqual(paths,sets[k+1]);
      for(const url of paths){isWebp(url);assert.ok(!url.includes('/orbit/'));}

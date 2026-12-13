@@ -23,10 +23,10 @@ void main(){
     vec3 studio=vec3(.006,.007,.0085)+vec3(.02,.022,.025)*backdrop;
     studio+=vec3(.040,.045,.052)*key+vec3(.011,.013,.016)*slash;
     studio*=.37+.63*smoothstep(-.5,-.16,p.y);
-    vec2 light=p-vec2(aspect>1.?.228*aspect:0.,aspect>1.?.06:.22);
+    vec2 light=p-vec2(0.,-.032);
     float spot=exp(-dot(light,light)*4.7);
     vec3 macro=vec3(.006,.007,.0085)+vec3(.016,.022,.027)*spot+vec3(.004,.006,.007)*backdrop;
-    vec3 span=vec3(.006,.007,.008)+vec3(.023,.026,.032)*backdrop+vec3(.04,.045,.055)*horizon;
+    vec3 span=vec3(.006,.007,.008)+vec3(.015,.018,.023)*backdrop+vec3(.008,.010,.014)*horizon;
     c=mix(studio*.68,mix(macro*.74,span*.63,profile),detail);
   }
   gl_FragColor=vec4(c,0.);

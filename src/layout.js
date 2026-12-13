@@ -102,37 +102,28 @@ export function contentWidth(vw,vh){
   const base=.80-.10*smoothstep(520,840,vw)-.10*smoothstep(1040,1480,vw);
   return Math.min(1440,vw*(vw>vh&&vh<=600?.86:base));
 }
-export function detailFrame(vw,vh,tw=0,th=0,safe=0,chapter=0){
-  const portrait=vw<=vh||(vw<=740&&vh>=540);
-  const short=!portrait&&vh<=600;
-  const profile=chapter===2,centred=profile&&!portrait&&!short;
-  const rh=short?clamp(.17*vh,46,89):clamp((portrait?.114:profile?.124:.142)*vh,55,157);
-  const rb=Math.max(safe, short?7:clamp(.025*vh,12,39));
-  const rail={h:rh,b:rb,width:short?vw*.48:Math.min(1160,vw*(portrait?.98:.78))};
-  const top=short?47:clamp((centred?.096:.106)*vh,60,150);
-  const centre=contentWidth(vw,vh);
-  const zone=centre;
-  const w=portrait?Math.min(centre,560):centred?Math.min(zone,920):Math.min(zone*.46,661);
-  const x=portrait||centred?(vw-w)*.5:(vw-zone)*.5;
-  const limit=vh-rh-rb;
-  const tabs=clamp(vh*.063,40,65);
-  const tabY=limit-tabs-clamp(vh*.022,7,30);
-  const y=portrait?tabY-th-10:centred?top+2:
-    Math.max(top,Math.min((short?vh-8:limit)-th-tabs-15,(top+limit-th)*.49-(short?6:14)));
-  const text={x,y,w,h:th};
-  let r;
-  if(portrait)r={x:vw*.023,y:top,w:vw*.954,h:Math.max(58,y-top-9)};
-  else if(centred){
-    const sw=Math.min(zone*1.24,vw*.911),start=y+th+5;
-    r={x:(vw-sw)/2,y:start,w:sw,h:Math.max(60,tabY-start-38)};
-  }else{
-    const start=vw*(short?.48:.498);
-    r={x:start,y:top*.87,w:Math.min(vw*.495,zone*.708),h:Math.max(62,limit-top*.87-6)};
-  }
-  const fadeBottom=portrait?vh-y:rh+rb;
-  const fadeSize=portrait?clamp(r.h*.32,66,182):clamp(vh*.145,44,174);
-  return {name:portrait?'below':centred?'centre':'left',portrait,short,centred,profile,chapter,
-    text,subject:r,rail,tabY,tabs,fadeBottom,fadeSize};
+// The same optical axis is used for macro, grip and presentation. Reserve
+// space for measured text (including wrapping) and for the thumb rail first.
+export function detailFrame(vw,vh,tw=0,th=0,safe=0,chapter=0,safeTop=0){
+  const portrait=vw<=vh||vw<=740&&vh>=540,short=vh<=600&&!portrait;
+  const profile=chapter===2,mini=short&&vh<=455;
+  const rh=short?clamp(vh*.109,33,60):clamp(vh*(portrait?.099:.112),52,144);
+  const rb=Math.max(safe,short?3:clamp(.019*vh,8,34));
+  const rail={h:rh,b:rb,width:Math.min(1100,vw*(portrait?.98:.78))};
+  const tabs=mini?30:short?34:clamp(.059*vh,40,65);
+  const tabY=vh-rh-rb-tabs-(short?2:clamp(vh*.016,6,24));
+  const w=Math.min(contentWidth(vw,vh),portrait?640:1040);
+  const y=Math.max(safeTop,short?mini?33:39:clamp(vh*.079,54,132));
+  const text={x:(vw-w)/2,y,w,h:th};
+  const gap=short?6:clamp(.022*vh,11,34);
+  const start=y+th+gap;
+  const reserve=profile?(mini?26:short?30:clamp(.053*vh,39,62)):0;
+  const height=Math.max(12,tabY-reserve-gap*.32-start);
+  const width=Math.min(vw*(portrait?.951:.902),profile?1.63*vh:1.75*vh,2250);
+  const r={x:(vw-width)/2,y:start,w:width,h:height};
+  const fadeBottom=vh-(r.y+r.h),fadeSize=clamp(r.h*.21,36,163);
+  return {vw,vh,portrait,short,profile,chapter,name:'centre',centred:true,
+    text,subject:r,rail,tabY,tabs,turnY:tabY-reserve*.5,fadeBottom,fadeSize};
 }
 export function hitSlots(count,row,aspect,height,time,motion=1){
   const out=[],m=carouselMetrics(aspect,height);
@@ -156,38 +147,4 @@ export function nearestSlot(slots,x,y){
     if(distance<best&&over<32&&distance<Math.max(27,Math.min(s.length*.113,s.w*cs*.47))){best=distance;hit=s;}
   }
   return hit;
-}
-
-// One turn of a real mesh is sampled into a 4 × 8 sheet for browsers
-// without WebGL. Use the high-resolution still again at each full turn.
-export function orbitFrame(angle){
-  const n=wrap(Math.round(angle*16/Math.PI),32);
-  return {n,x:(n%4)*1024,y:Math.floor(n/4)*256};
-}
-
-// The open length of the instrument sets the size of its matching case.
-// Use the swept envelope so the widest point still clears the case at 90°.
-export function pairFrame(frame,id){
-  const r=frame.subject;
-  const tall=frame.portrait, compact=frame.short;
-  const diameter=({'metz-scissors':.274,'mouth-mirror':.151,'dental-tweezers':.135,
-    'scaler-13-14':.092,'sickle-probe':.10,'curved-probe':.094,
-    'composite-scalpel':.101,'coricama':.053,'angled-probe':.06})[id]||.085;
-  const lengthRatio=.835;
-  const toolH=diameter*lengthRatio;
-  const boxH=id==='metz-scissors'?.181:id==='mouth-mirror'?.159:.145;
-  const turnReserve=tall?41:compact?33:0;
-  const available=Math.max(32,r.h-turnReserve);
-  const gap=.034;
-  const depth=boxH+gap+toolH;
-  const excess=available/r.w-depth;
-  const angle=tall?-Math.min(28,Math.max(0,excess*46)):0;
-  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-  const width=Math.min(r.w/(.99*c+depth*Math.abs(s)),available/(depth*c+Math.abs(s)*.995));
-  const cx=r.x+r.w/2,cy=r.y+available/2;
-  const delta=width*(boxH+gap)*.5;
-  const caseDelta=width*(toolH+gap)*.5;
-  return {angle,width,length:width*lengthRatio,toolX:cx+s*delta,toolY:cy-c*delta,
-    caseX:cx-s*caseDelta,caseY:cy+c*caseDelta,extent:width*(depth*c+Math.abs(s)*.995),
-    turnY:frame.centred?frame.tabY-20:r.y+r.h-turnReserve/2};
 }

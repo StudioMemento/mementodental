@@ -1,8 +1,9 @@
+import {lap} from './precision.js';
 import {wrap,wrapRel,clamp,smoothstep,lerp} from './layout.js';
 export const ease = t => t*t*t*(10+t*(-15+6*t));
 export const nearest = (index,row,n)=>row+wrapRel(index-row,n);
 export const createState = () => ({
-  mode:'hero',p:0,pTarget:0,elapsed:0,speed:.34,row:0,rowTarget:0,presence:1,k:0,spin:0,spinTarget:0,dragging:false,
+  mode:'hero',p:0,pTarget:0,elapsed:0,speed:.34,row:0,rowTarget:0,presence:1,k:0,spin:0,spinTarget:0,dragging:false,paused:false,pauseUntil:0,
   tr:null,id:0,travel:null,glide:null
 });
 export function travel(S,to,duration,now) {
@@ -18,7 +19,9 @@ export function transition(S,index,chapter,n,now,reduced=false,advance=false){
   const switching=opening&&S.mode==='product'&&S.tr.i!==index;
   const prev=S.mode==='product'?S.tr?.i:null;
   S.mode=opening?'product':'carousel';
-  S.k=chapter??0; S.p=S.pTarget=1; S.travel=null; S.spinTarget=0;
+  S.k=chapter??0; S.p=S.pTarget=1; S.travel=null;
+  if(!switching||chapter!==2){S.spin=S.spinTarget=0;S.paused=false;}
+  S.pauseUntil=now+(!reduced&&chapter===2?1230:0);
   S.tr={id:++S.id,i:index,to:opening?{kind:'sec',k:chapter}:{kind:'row'},
     now,t:0,from:prev,switching,advance,fromPresence:S.presence,
     ms:reduced?0:switching?760:opening?(prev===null?1070:910):advance?1080:860};
@@ -54,6 +57,13 @@ export function updateMotion(S,now,dt,reduced){
   }
   S.spin+=(S.spinTarget-S.spin)*(reduced?1:1-Math.exp(-dt/.115));
   if(Math.abs(S.spin-S.spinTarget)<.0001) S.spin=S.spinTarget;
+}
+// A drag takes over the same phase as the motor, without a return to zero.
+export function advanceTray(S,now,dt,reduced,hold=false){
+  if(S.mode!=='product'||S.k!==2||S.tr.t<1||hold||reduced||S.paused||now<S.pauseUntil)return;
+  const speed=smoothstep(0,480,now-S.pauseUntil)*2*Math.PI/lap;
+  const angle=speed*dt;
+  S.spin+=angle;S.spinTarget+=angle;
 }
 // One continuous phase for the chair, the push through the screen and the
 // carousel. Only a physical gesture or an explicit selection owns the row.

@@ -1,11 +1,11 @@
-import {editionFile,caseFile,finishes} from './finishes.js';
+import {editionFile,finishes} from './finishes.js';
 import {createIntro} from './intro.js';
 import {createPreloader} from './preload.js';
 import {prepareModels} from './pack.js';
 import {paintStudio} from './studio.js';
 import {revealName,createPointer} from './ui-motion.js';
-import {pairFrame,wrap,wrapRel,clamp,nearestSlot,carouselMetrics,detailFrame,contentWidth} from './layout.js';
-import {advanceCollection,createState,travel,focusRow,transition,advanceDetail,updateMotion,indexOfRow,fling,nearest} from './motion.js';
+import {wrap,wrapRel,clamp,nearestSlot,carouselMetrics,detailFrame,contentWidth} from './layout.js';
+import {advanceTray,advanceCollection,createState,travel,focusRow,transition,advanceDetail,updateMotion,indexOfRow,fling,nearest} from './motion.js';
 import {createDOMView} from './dom.js';
 import data from '../site/assets/catalogo.json';
 
@@ -69,16 +69,13 @@ function assessLayout(){
   product.dataset.layout=rough.name;
   product.dataset.chapter=S.k;
   put('copy-w',rough.text.w);put('centre-w',contentWidth(w,h));
-  frame=detailFrame(w,h,rough.text.w,textBox.offsetHeight,safe,S.k);
-  const {subject:r,text:t}=frame;
-  const tabsY=frame.portrait||frame.centred?frame.tabY:t.y+t.h+(frame.short?5:clamp(h*.024,11,32));
-  put('tabs-y',tabsY);put('tabs-h',frame.tabs);
-  if(frame.profile){
-    const pair=frame.pair=pairFrame(frame,list[selected()].id);
-    put('case-x',pair.caseX);put('case-y',pair.caseY);
-    put('case-width',pair.width);css.setProperty('--case-tilt',pair.angle+'deg');
-  }
-  put('turn-x',r.x+r.w/2);put('turn-y',frame.pair?.turnY??r.y+r.h-19);
+  const headerBottom=logo.getBoundingClientRect().bottom;
+  frame=detailFrame(w,h,rough.text.w,textBox.offsetHeight,safe,S.k,S.mode==='product'?headerBottom:0);
+  const {subject:r}=frame;
+  put('tabs-y',frame.tabY);put('tabs-h',frame.tabs);
+  put('turn-x',w/2);put('turn-y',frame.turnY);
+  put('scene-top',r.y);put('scene-bottom',h-r.y-r.h);
+  put('scene-fade',Math.max(14,Math.min(frame.fadeSize,r.h*.25)));
   put('copy-x',frame.text.x);put('copy-y',frame.text.y);
   put('rail-height',frame.rail.h);put('rail-bottom',frame.rail.b);put('rail-width',frame.rail.width);
   put('fade-bottom',frame.fadeBottom);put('fade-size',frame.fadeSize);
@@ -117,16 +114,7 @@ function syncEdition(){
     coatings[j].tabIndex=current?0:-1;
   }
   cases.hidden=S.k!==2;
-  if(S.k!==2){cases.classList.remove('loaded');return;}
-  const url=caseFile(item,choice);
-  cases.alt=item.name+' · '+names[choice]+' presentation case';
-  if(cases.getAttribute('src')===url&&cases.complete&&cases.naturalWidth){
-    cases.classList.add('loaded');return;
-  }
-  cases.classList.remove('loaded');
-  cases.onload=()=>{if(!cases.hidden&&cases.getAttribute('src')===url)cases.classList.add('loaded');};
-  cases.onerror=()=>cases.classList.remove('loaded');
-  cases.src=url;
+  if(S.k===2)cases.textContent=item.name+' · '+names[choice]+'. Open and closed presentation cases. Drag horizontally to turn the tray.'+(reduced?'':' Tap the tray to pause or resume.');
 }
 function chooseEdition(choice){
   if(S.mode!=='product'||!finishes[choice])return;
@@ -298,7 +286,15 @@ bind('#logo',()=>S.mode==='hero'&&S.pTarget===0&&S.p<=.085?replay():home());
 bind('#enter-btn',begin);
 bind('#view-btn',()=>{if(S.mode==='carousel')open(carIndex<0?center():carIndex);});
 bind('#back-btn',()=>returnToRow());bind('#finish-btn',()=>returnToRow(true));
-bind('#turn-btn',()=>{noteInput();S.spinTarget+=Math.PI/2;});
+function toggleTurn(){
+  noteInput();
+  S.paused=!S.paused;S.pauseUntil=0;
+  live.textContent=S.paused?'Rotation paused.':'Rotation resumed.';
+}
+function turnBy(angle){
+  S.spinTarget+=angle;S.pauseUntil=clock()+1750;
+}
+bind('#turn-btn',()=>{noteInput();turnBy(Math.PI/2);});
 btns.forEach((b,k)=>b.addEventListener('click',()=>goTo(k)));
 for(const el of [car,product,hero,$('header')]){
   el.addEventListener('focusin',noteInput);
@@ -321,6 +317,9 @@ window.addEventListener('wheel',pointerMode,{capture:true,passive:true});
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   const k=e.key,onButton=e.target.closest('button');
+  if(S.mode==='product'&&S.k===2&&k===' '&&!onButton&&!reduced){
+    e.preventDefault();if(!e.repeat)toggleTurn();return;
+  }
   if(k==='Tab'||k.startsWith('Arrow'))document.body.classList.add('keyboard');
   if(intro.active){
     if(['Enter',' ','ArrowDown','ArrowUp','PageDown','PageUp'].includes(k))e.preventDefault();
@@ -344,7 +343,7 @@ window.addEventListener('keydown',e=>{
     if(swatches.contains(e.target)){
       const j=wrap(selectedFinishes[selected()]+x,3);chooseEdition(j);coatings[j].focus({preventScroll:true});
     }else if(chapters.contains(e.target)){const j=wrap(S.k+x,3);goTo(j);btns[j].focus({preventScroll:true});}
-    else if(S.k===2&&!rail.contains(e.target))S.spinTarget+=x*Math.PI/6;
+    else if(S.k===2&&!rail.contains(e.target))turnBy(x*Math.PI/6);
     else shift(x);
   }
 });
@@ -389,7 +388,7 @@ window.addEventListener('wheel',e=>{
     S.glide=null;S.row=S.rowTarget=S.row+dx/rowSlot();
     cancelScroll();snap=setTimeout(()=>gotoRow(S.row,330),130);return;
   }
-  if(hor&&S.mode==='product'&&S.k===2&&!rail.contains(e.target)){S.spinTarget+=dx*.008;return;}
+  if(hor&&S.mode==='product'&&S.k===2&&!rail.contains(e.target)){turnBy(dx*.008);return;}
   if(Math.abs(wheel.total)<32)return;
   wheel.locked=true;
   if(t<blockedUntil)return;
@@ -413,7 +412,8 @@ const cursor=createPointer($('#cursor'),(zone,x,y)=>{
     const hit=slotHit(x,y);
     return hit?'view':'drag';
   }
-  return S.k===2?'rotate':'point';
+  const r=frame?.subject;
+  return S.k===2&&r&&y>=r.y&&y<=r.y+r.h&&x>=r.x&&x<=r.x+r.w?'rotate':'point';
 });
 function dragStart(e){
   const t=clock();
@@ -461,7 +461,14 @@ function finishGesture(e){
   gesture=null;touching=false;noteInput();
   const tap=!g.axis&&e.type==='pointerup'&&!g.used&&S.mode===g.mode;
   const v=clock()-g.t>85||reduced||e.type==='pointercancel'?0:g.velocity;
-  if(g.rotated){S.spinTarget+=v*.75;return;}
+  if(g.rotated){turnBy(clamp(v*.54,-1.7,1.7));return;}
+  if(tap&&S.mode==='product'&&S.k===2&&!reduced){
+    const r=frame.subject;
+    if(g.x>=r.x&&g.x<=r.x+r.w&&g.y>=r.y&&g.y<=r.y+r.h){
+      toggleTurn();
+    }
+    return;
+  }
   if(S.dragging){S.dragging=false;gotoRow(fling(S.row,-v,rowSlot(),N),410);return;}
   if(S.mode==='hero'){
     if(tap)begin();
@@ -563,6 +570,7 @@ function tick(now){
     wheel.locked=true;blockedUntil=now+350;
     setUrl(null,true);noteInput();
   }
+  advanceTray(S,now,dt,reduced,touching||document.hidden||!!railDrag);
   advanceCollection(S,dt,reduced,S.mode==='carousel'&&(touching||ctaHeld||!!snap));
   // Do not change rendering paths halfway through a pinch, drag or camera
   // movement. The screen and the collection use the same persistent row.
@@ -586,7 +594,7 @@ function tick(now){
   if(S.mode!=='hero')intro.practical(null);
   const still=S.mode==='hero'&&S.p===S.pTarget&&!S.travel&&!touching;
   const idle=now-lastInput>1300&&((still&&view.settled)||
-    (S.mode==='product'&&S.tr.t===1&&S.spin===S.spinTarget&&now-lastInput>2700)||
+    (S.mode==='product'&&(S.k!==2||S.paused)&&S.tr.t===1&&S.spin===S.spinTarget&&now-lastInput>2700)||
     (S.mode==='carousel'&&!S.glide&&!touching&&(!S.tr||S.tr.t===1)));
   // Pause static/reduced-motion views and throttle idle motion. Keep the
   // highest cadence while dragging, rotating, or crossing the display.
@@ -600,6 +608,7 @@ function tick(now){
   if(S.mode==='hero')intro.practical(view.lamp);
   requestAnimationFrame(tick);
 }
+document.fonts?.ready.then(()=>{layoutDirty=true;});
 resize();readUrl();sync();fallback.render(S,0);
 if(intro.active){
   // Let the first text paint before filling the high-DPI studio canvas.
@@ -620,7 +629,7 @@ async function activate(){
     const {createGLView}=await import('./gl.js');
     if(failed)return;
     const candidate=await createGLView({canvas,context,catalog,reduced,compact,initial,pack,
-      onInstrumentReady:()=>ready++,onError:loseGL});
+      invalidate:()=>{lastStill="";lastDraw=-Infinity;},onInstrumentReady:()=>ready++,onError:loseGL});
     if(failed)return;gl=candidate;
     gl.setSize(innerWidth,innerHeight);gl.setFrame(frame);
   }catch(e){loseGL(e);}

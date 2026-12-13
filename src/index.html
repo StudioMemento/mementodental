@@ -53,7 +53,7 @@
   <section id="ui-product" aria-label="Instrument details" inert>
     <button id="back-btn" aria-label="Instruments" type="button"><img src="assets/brand/taglio/sinistra.svg" width="28" height="28" alt=""><span>Instruments</span></button>
     <div id="detail">
-      <img id="presentation-case" alt="" width="1800" height="360" decoding="async" hidden>
+      <p id="presentation-case" class="sr" hidden></p>
       <div id="text">
         <p id="d-name"></p>
         <h2 id="d-head"></h2>
@@ -68,7 +68,7 @@
         <button type="button"></button><button type="button"></button><button type="button"></button>
       </nav>
       <div class="profile-actions">
-        <button type="button" class="turn" id="turn-btn" aria-label="Rotate instrument"><img src="assets/brand/taglio/ruota.svg" width="40" height="40" alt=""></button>
+        <button type="button" class="turn" id="turn-btn" aria-label="Rotate tray by 90 degrees" aria-describedby="presentation-case"><img src="assets/brand/taglio/ruota.svg" width="40" height="40" alt=""></button>
         <button type="button" id="finish-btn" aria-label="Next instrument"><span>Next instrument</span><img src="assets/brand/taglio/destra.svg" width="28" height="28" alt=""></button>
       </div>
     </div>

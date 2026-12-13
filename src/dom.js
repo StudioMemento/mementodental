@@ -2,7 +2,7 @@ import {projectFrame} from './arrival.js';
 import {introTiming} from './intro.js';
 import {editionFile} from './finishes.js';
 import intro from './intro-frames.json';
-import { plateFrame,carouselSlot,wrapRel,smoothstep,lerp,hitSlots,orbitFrame } from './layout.js';
+import { plateFrame,carouselSlot,wrapRel,smoothstep,lerp,hitSlots } from './layout.js';
 
 // The fallback uses a single row in the coordinate space of the glass, including
 // the hand-off at full scale. No static screenshot is swapped into the display.
@@ -129,44 +129,19 @@ export function createDOMView({root,catalog,reduced,compact}){
         {duration:1550,delay,easing:'cubic-bezier(.27,.46,.39,1)'});
     }
   }
-  // Atlases can be cached compressed. Keep at most one decoded
-  // sheet alive, and draw a frame only after crossing an angular boundary.
-  let turn=null;
+
+  // Defer both projection code and the measured insert contours until
+  // the user enters an item. Keep the last requested view while it loads.
+  let board,pending,requested=null;
+  function prepareTray(){
+    if(!pending)pending=import('./precision-cpu.js').then(({softwareTray})=>{
+      board=softwareTray(plate,compact);
+      if(requested)board.render(...requested);
+    }).catch(()=>{pending=null;});
+  }
   function releaseTurn(){
-    if(!turn)return;
-    turn.img.onload=null;
-    turn.canvas.remove();
-    turn.pic.hidden=false;
-    turn=null;
-  }
-  function drawTurn(angle){
-    if(!turn?.ready)return;
-    const {n,x,y}=orbitFrame(angle);
-    if(turn.last===n)return;
-    turn.last=n;
-    const {canvas,ctx,pic,img}=turn;
-    if(n===0){canvas.hidden=true;pic.hidden=false;return;}
-    ctx.clearRect(0,0,1024,256);
-    ctx.drawImage(img,x,y,1024,256,0,0,1024,256);
-    if(gleam.parentElement===windowEl)gleam.remove();
-    canvas.hidden=false;pic.hidden=true;
-  }
-  function turnProfile(S,ins,edition){
-    if(!turn){
-      if(S.tr.t<1||(!S.spinTarget&&navigator.connection?.saveData))return;
-      const canvas=document.createElement('canvas'),img=new Image();
-      canvas.width=1024;canvas.height=256;canvas.className='fb-picture';canvas.hidden=true;
-      const ctx=canvas.getContext('2d');
-      if(!ctx)return;
-      turn={canvas,ctx,img,pic:windowEl.firstChild,last:-1,ready:false};
-      windowEl.append(canvas);
-      img.onload=()=>{
-        if(turn?.img!==img)return;
-        turn.ready=true;drawTurn(S.spin);
-      };
-      img.decoding='async';img.src=editionFile('assets/orbit/'+ins.id+'.webp',edition);
-    }
-    drawTurn(S.spin);
+    if(!requested)return;
+    requested=null;board?.hide();plate.classList.remove('whole');
   }
   // The hero can appear as soon as the poster or motion track is available.
   // Never wait on artwork for hidden slides.
@@ -277,40 +252,41 @@ export function createDOMView({root,catalog,reduced,compact}){
       const ins=catalog.instruments[S.tr.i];
       const edition=S.finishes?.[S.tr.i]||0;
       const key=ins.id+'/'+S.k+'/'+edition;
+      if(S.k>0)prepareTray();
+      if(S.k===2){
+        if(!requested){
+          detail.hidden=boundary.hidden=true;
+          plate.classList.add('whole');
+          windowEl.replaceChildren();mist.replaceChildren();
+        }
+        requested=[details,ins,edition,S.spin];
+        board?.render(...requested);
+        plate.style.opacity=smoothstep(.15,.72,S.tr.t);
+        focus=key;
+        return;
+      }
+      releaseTurn();
       if(focus!==key){
-        releaseTurn();
         const pic=new Image(); pic.className='fb-picture';pic.alt='';pic.src=editionFile(ins.sections[S.k].still,edition);
         windowEl.replaceChildren(pic);
-        boundary.hidden=S.k===2;
-        detail.classList.toggle('whole',S.k===2);
-        mist.replaceChildren();
-        const pictures=[pic];
-        if(S.k!==2){const clone=pic.cloneNode();mist.append(clone);pictures.push(clone);}
-        if(!reduced)for(const picture of pictures)
+        detail.hidden=boundary.hidden=false;
+        const clone=pic.cloneNode();mist.replaceChildren(clone);
+        if(!reduced)for(const picture of [pic,clone])
           picture.animate([{opacity:0,transform:'scale(.89)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'ease-out'});
         illuminate(windowEl,editionFile(ins.sections[S.k].still,edition),400);
         gleam.style.width=gleam.style.height='100%';
         gleam.style.left=gleam.style.top='0';gleam.style.transform='';
         focus=key;
       }
-      const r=details.subject, full=S.k===2, mobile=details.portrait;
-      if(full)turnProfile(S,ins,edition);
-      const pair=full?details.pair:null;
-      const angle=pair?.angle||0;
-      const rad=angle*Math.PI/180;
-      const width=pair?pair.length*(ins.id==='metz-scissors'?1.155:1.07):full?Math.min(r.w/(Math.cos(rad)+.21*Math.sin(rad)),r.h/(.225*Math.cos(rad)+Math.sin(rad))):
-        Math.min(r.w*(mobile?1.39:1.41),r.h*1.89);
-      const height=width/(full?4:1.6);
-      const dx=full?0:S.k===1?(mobile?-.006:.016):mobile?.132:.068;
-      const upper=pair?pair.toolY-height/2:r.y+(r.h-height)/2;
-      if(!full)plate.style.setProperty('--image-bottom',Math.max(details.fadeBottom,vh-(upper+height))+'px');
-      else plate.style.removeProperty('--image-bottom');
-      setRect(windowEl,pair?pair.toolX-width/2:r.x+r.w/2-width/2+dx*width,upper,width,height);
-      windowEl.style.transform='rotate('+angle+'deg)';
-      windowEl.style.maskImage=full?'none':S.k===0?
-        'linear-gradient(to left, transparent, black 10%),linear-gradient(to top,transparent,#0004 6%,#000 21%)':
-        'linear-gradient(to right,transparent,black 16%,black 94%,transparent),linear-gradient(to bottom,transparent,#000 13%,#000 85%,transparent)';
-      if(!full)mist.style.cssText=windowEl.style.cssText;
+      const r=details.subject, mobile=details.portrait;
+      const width=Math.min(r.w*(mobile?1.18:1.04),r.h*1.76);
+      const height=width/1.6;
+      const dx=S.k===1?-.002:mobile?.10:.027;
+      const upper=r.y+(r.h-height)/2;
+      setRect(windowEl,r.x+r.w/2-width/2+dx*width,upper,width,height);
+      windowEl.style.maskImage=S.k===0?'linear-gradient(to left, transparent, black 14%)':
+        'linear-gradient(to right,transparent,black 10%,black 90%,transparent)';
+      mist.style.cssText=windowEl.style.cssText;
       plate.style.opacity=smoothstep(0,.5,S.tr.t);
     }else{
       plate.style.opacity=S.tr&&!S.tr.switching?1-smoothstep(0,.32,S.tr.t):0;
